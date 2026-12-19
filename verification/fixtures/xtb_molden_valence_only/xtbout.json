@@ -32,7 +32,7 @@
         2.00000000,
         0.00000000,
         0.00000000],
-   "program call": "/home/dell/software/xtb-dist/bin/xtb water.xyz --gfn 2 --opt tight --molden --json",
+   "program call": "xtb water.xyz --gfn 2 --opt tight --molden --json",
    "method": "GFN2-xTB",
    "xtb version": "6.7.1 (edcfbbe)"
 }

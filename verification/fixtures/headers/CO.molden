@@ -1,0 +1,47 @@
+[Molden Format]
+[Title]
+
+[Atoms] AU
+C 1 6 0.0 0.0 0.0
+O 2 8 0.0 0.0 2.0
+[GTO]
+1 0
+ s 1 1.0
+ 1.0 1.0
+
+[MO]
+Sym= A
+Ene= -0.5
+Spin= Alpha
+Occup= 2.0
+1 1.0
+Sym= A
+Ene= -0.5
+Spin= Alpha
+Occup= 2.0
+1 1.0
+Sym= A
+Ene= -0.5
+Spin= Alpha
+Occup= 2.0
+1 1.0
+Sym= A
+Ene= -0.5
+Spin= Alpha
+Occup= 2.0
+1 1.0
+Sym= A
+Ene= -0.5
+Spin= Alpha
+Occup= 2.0
+1 1.0
+Sym= A
+Ene= -0.5
+Spin= Alpha
+Occup= 2.0
+1 1.0
+Sym= A
+Ene= -0.5
+Spin= Alpha
+Occup= 2.0
+1 1.0

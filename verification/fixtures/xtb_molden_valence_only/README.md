@@ -1,11 +1,11 @@
 # Real-world fixture: xTB GFN2 Molden export (valence-only, foreign extension)
 
-Copied byte-identically from a real run, not synthesized. Verified with `cmp`:
+Real xTB run. The executable path in the JSON sidecar has been shortened to xtb.
 
 | file | sha256 | source |
 | --- | --- | --- |
 | `molden.input` | `eb7d9b8a6090b75477243bbc1e28e72c3beba6a1cc453678f6ce5dd8b7378104` | exported xTB Molden file |
-| `xtbout.json` | `727f8a4fa80e94a568fa3a7ea48b63c6ce1fc0d98f61aa0617745ceabe8d4504` | corresponding xTB JSON output |
+| `xtbout.json` | `0858425ba1706c70a8e6eb66426241eb8c59eaec3a1b6ef2262d05ba1f49348b` | corresponding xTB JSON output |
 | `xtbopt.xyz` | `483204f44dafa2de68d561b46e85dfe7fd4f5394eaca719597c61bbf7fa6a228` | final xTB optimized geometry |
 
 Producer: xTB 6.7.1 (edcfbbe), `xtb water.xyz --gfn 2 --opt tight --molden --json`

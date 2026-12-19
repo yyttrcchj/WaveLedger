@@ -2,14 +2,14 @@
 
 Python interface for **Multiwfn 2026.12.3 and 2026.12.11** on Linux.
 
-**CPC development snapshot 0.2.0.dev1.** Use [series verification](docs/series.md) to check an angular scan against planned row identities, input digests and atom labels. See [the worked example](docs/cpc.md) for numerical replay, atom-pair tracking, charge-model comparison and the validation scripts. The public 0.1.5 archive predates these features.
+**WaveLedger 0.2.0.** Use [series verification](docs/series.md) to check an angular scan against planned row identities, input digests and atom labels. See [the worked example](docs/cpc.md) for numerical replay, atom-pair tracking, charge-model comparison and the validation scripts. The public 0.1.5 archive predates these features.
 
 > [!NOTE]
 > WaveLedger was published as **Multiwfn-Agent** through v0.1.3. The v0.1.5 release
 > sets the distribution name and primary `waveledger` command (correcting the
 > `waveldger` typo in v0.1.4). The Python import package `multiwfn_agent` is
 > unchanged, and both `waveldger` and `multiwfn-agent` are kept as deprecated
-> compatibility aliases until v0.2.0.
+> compatibility aliases in v0.2.0.
 
 Five analyses use the shared execution and numerical comparison path.
 
@@ -21,106 +21,48 @@ Five analyses use the shared execution and numerical comparison path.
 | `aim` | Electron-density critical points, including BCP `(3,-1)`, with atom-pair mapping |
 | `esp` | Molecular-surface ESP minima/maxima in kcal/mol, coordinates and available areas |
 
-The tool validates inputs, observes native prompts through a PTY state machine, isolates each run, records hashes and provenance, and supports replay/verification. It does not optimize geometries, run quantum-chemistry jobs, infer interaction energies, or judge whether an electronic-structure method is scientifically appropriate.
+The tool validates inputs, observes native prompts through a PTY state machine, isolates each run, records hashes and provenance, and supports replay/verification. The five analyses do not optimize geometries, run electronic-structure jobs, infer interaction energies, or judge whether an electronic-structure method is scientifically appropriate.
 
 > [!IMPORTANT]
 > This is a constrained engineering tool, not a validated research pipeline for arbitrary chemistry. Native analyses can fail or return nonfinite values; these are reported as failures. No LLM success rate or general chemical-accuracy claim is made.
 
-## Repository scope
+## Installation
 
-This is a **software release repository**. It intentionally excludes manuscript drafts, Supporting Information, unpublished case-study evidence, raw wavefunctions, large grids, private run logs and internal audit archives. Those materials are preserved separately by the authors.
-
-The source code and releases are hosted in the [WaveLedger repository](https://github.com/yyttrcchj/WaveLedger).
-
-## Files in the development distribution
-
-- `multiwfn_agent/` contains the CLI, execution engine, parsers and audit commands.
-- `examples/` includes the CO input and `CO.expected.json` with selected expected results.
-- `tests/` and `verification/fixtures/` hold regression tests and reference inputs.
-- `benchmark/v2/` defines the 53 decisions. The full study requires separate inputs.
-- `scripts/` includes the study, native controls, comparison and build helpers.
-- `docs/cpc.md` is the current user guide. Other documents describe the 0.1 series.
-
-## Requirements
-
-- Linux with working PTY support and Python 3.10+.
-- Multiwfn 2026.12.3 or 2026.12.11 noGUI, obtained separately from the official distribution.
-- A wavefunction containing the basis/orbitals required by the chosen analysis.
-- Optional: Typer for its CLI frontend; FastMCP for the MCP server. The default CLI also works without Typer.
-
-Other Multiwfn versions are not asserted compatible. Unknown prompts fail closed.
-
-## Install
-
-From a clean checkout:
+Use Linux with a PTY, Python 3.10 or newer and an independently installed Multiwfn noGUI executable. Start in the unpacked source directory.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-# Optional interfaces:
-python -m pip install '.[cli,mcp]'
 ```
 
-Install the development snapshot from this checkout. The wheels under `build/dist/` are from earlier releases.
+The default CLI uses the Python standard library. Optional interfaces can be installed with `python -m pip install '.[cli,mcp]'`. The release wheel installs the Python package and commands. Use the full source archive for the manual, test inputs and reference outputs.
 
-## Configure and run
-
-Set the native executable explicitly; do not rely on another machine's paths:
+## Run the public test
 
 ```bash
-export MULTIWFN_BINARY=/path/to/Multiwfn_noGUI
-waveledger doctor
-waveledger run examples/CO.fch --analysis adch --params '{}' \
-  --output-dir runs/example-adch --json
-waveledger run examples/PhenolDimer.wfn --analysis aim --params '{}' \
-  --output-dir runs/example-aim --json
-waveledger run examples/CO.fch --analysis esp \
-  --params '{"surface_isovalue":0.001}' --output-dir runs/example-esp --json
+export MULTIWFN_BINARY=/absolute/path/to/Multiwfn_noGUI
+python validation/check.py demo
 ```
 
-Use `waveledger --help` for commands and `python -m multiwfn_agent --help` for the module entrypoint. The former `waveldger` and `multiwfn-agent` commands still resolve to the same entry point and will be removed in v0.2.0.
+Use a fresh output directory. The script checks two prescribed analytic wavefunctions, reruns both AIM analyses, tracks the same atom pair across the two files, compares three charge models and verifies that a mixed-input charge panel fails. Inspect `demo/summary.json` and compare it with `validation/observed-11.json` or `validation/observed-3.json`. The raw local records in `demo` contain absolute paths. Keep them at their original locations for replay.
 
-The optional backend planner contains site-specific defaults. Public users must configure their own ORCA, Gaussian, xTB, OpenMPI, Multiwfn and scheduler paths. Backend discovery and `doctor` perform static inspection only; they do not submit jobs.
+## Directory guide
 
-## Reproduce tests
-
-```bash
-python -m pip install '.[dev]'
-python -m pytest -q
-```
-
-The release test suite requires the small licensed vendor fixtures under `examples/vendor/` and `verification/fixtures/`. A native C2 bond-metrics integration test is skipped when its large private wavefunction is unavailable; this is an optional integration test, not a unit-test failure.
-
-## Benchmark
-
-The deterministic benchmark definitions are in `benchmark/v2/`. For this development snapshot use `docs/cpc.md` and fresh output directories. Reports dated 6 December refer to the earlier implementation. See [benchmark protocol](docs/benchmark-protocol.md) for scope and limitations.
-
-Reported engineering results are not chemical-accuracy or LLM-performance measurements.
-
-## Build Multiwfn
-
-The wrapper is independent of the native build. To reproduce the tested local native build, obtain the official Multiwfn 2026.12.3 source separately and follow [build notes](docs/build.md). The wrapper does not relicense or redistribute Multiwfn.
-
-## Documentation
-
-- [Design and trust boundaries](docs/design.md)
-- [Build instructions](docs/build.md)
-- [Benchmark protocol](docs/benchmark-protocol.md)
-- [Development snapshot validation and worked example](docs/cpc.md)
-- [Earlier validation summary](docs/validation.md)
-- [Release notes for v0.1.5](docs/release-notes-v0.1.5.md)
-- [Previous release notes (v0.1.4)](docs/release-notes-v0.1.4.md)
-- [Previous release notes (v0.1.1)](docs/release-notes-v0.1.1.md)
-- [Release scope](docs/release-scope.md)
+- `multiwfn_agent/` contains the library, parsers, CLI, optional MCP interface and audit commands.
+- [User guide](docs/cpc.md) covers replay, comparison, charge panels and pair tracking. [Series verification](docs/series.md) describes plans and row identities.
+- [Validation data](validation/README.md) include the analytic inputs, generator, outputs and two versioned records of software decisions.
+- `tests/` and `verification/fixtures/` contain unit tests, synthetic parser fragments and an xTB regression case. Run `python -m pip install '.[dev]'` and `python -m pytest -q`. One integration test needs a private C2 wavefunction and skips when absent.
+- `scripts/` and `benchmark/` contain research drivers that require separate study inputs. Read [release scope](docs/release-scope.md) before using them.
+- `docs/cpc-core.json` records the SHA-256 digests of Python modules. Use `sha256sum -c SHA256SUMS` from the unpacked release root to check the distribution.
 
 ## Licensing and citation
 
-The wrapper and original documentation are MIT-licensed; see [LICENSE](LICENSE). Multiwfn, third-party programs and vendor examples retain their own terms; see [examples/Multiwfn_LICENSE.txt](examples/Multiwfn_LICENSE.txt).
+WaveLedger and the original validation materials are distributed under the [MIT license](LICENSE). Obtain Multiwfn separately and follow its license and citation requirements. Research inputs governed by external agreements are excluded from this release.
 
 When using Multiwfn, cite the required main papers:
 
 - Lu, T.; Chen, F. *J. Comput. Chem.* **2012**, *33*, 580–592. DOI: [10.1002/jcc.22885](https://doi.org/10.1002/jcc.22885).
 - Lu, T. *J. Chem. Phys.* **2024**, *161*, 082503. DOI: [10.1063/5.0216272](https://doi.org/10.1063/5.0216272).
 
-`waveledger cite` prints attribution information. WaveLedger v0.1.3 is archived on Zenodo at [10.5281/zenodo.24889773](https://doi.org/10.5281/zenodo.24889773). The [concept DOI](https://doi.org/10.5281/zenodo.24889772) identifies WaveLedger across versions.
+`waveledger cite` prints attribution information. The [concept DOI](https://doi.org/10.5281/zenodo.24889772) covers all versions. Cite the record for the specific release you ran.

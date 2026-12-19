@@ -11,7 +11,7 @@ from pathlib import Path
 from multiwfn_agent.guardrails import inspect_wavefunction, validate_input
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLES = ROOT / "examples" / "vendor"
+EXAMPLES = ROOT / "verification" / "fixtures" / "headers"
 
 
 class GuardrailsTests(unittest.TestCase):
@@ -28,7 +28,7 @@ class GuardrailsTests(unittest.TestCase):
         path.write_text(content, encoding="utf-8")
         return path
 
-    def test_supported_real_headers(self):
+    def test_supported_headers(self):
         co = inspect_wavefunction(self.co)
         self.assertTrue(co["ok"], co["errors"])
         self.assertEqual(co["atom_count"], 2)
@@ -44,7 +44,7 @@ class GuardrailsTests(unittest.TestCase):
         self.assertEqual(wfn["atom_count"], 26)
         self.assertEqual(wfn["elements"][:2], ["C", "C"])
         self.assertIsNone(wfn["method"])
-        molden = inspect_wavefunction(EXAMPLES / "CDA/COBH3_ORCA/CO.molden")
+        molden = inspect_wavefunction(EXAMPLES / "CO.molden")
         self.assertTrue(molden["ok"])
         self.assertEqual(molden["atom_count"], 2)
         self.assertEqual(molden["coordinates_unit"], "bohr")
@@ -70,7 +70,7 @@ class GuardrailsTests(unittest.TestCase):
     def test_empty_truncated_unsupported_unreadable(self):
         empty = self.write("empty.fchk", "")
         self.assertEqual(inspect_wavefunction(empty)["error_code"], "EMPTY")
-        truncated = self.write("short.fchk", self.co.read_text()[:1000])
+        truncated = self.write("short.fchk", self.co.read_text().split("Alpha MO")[0])
         self.assertFalse(inspect_wavefunction(truncated)["ok"])
         unsupported = self.write("input.txt", self.co.read_text())
         self.assertEqual(inspect_wavefunction(unsupported)["error_code"], "UNSUPPORTED_FORMAT")
@@ -80,7 +80,7 @@ class GuardrailsTests(unittest.TestCase):
         self.assertFalse(inspect_wavefunction(binary)["ok"])
 
     def test_truncated_molden_and_wfn(self):
-        molden = (EXAMPLES / "CDA/COBH3_ORCA/CO.molden").read_text()
+        molden = (EXAMPLES / "CO.molden").read_text()
         path = self.write("no_orbitals.molden", molden.split("[MO]")[0])
         self.assertFalse(inspect_wavefunction(path)["ok"])
         wfn = (EXAMPLES / "PhenolDimer.wfn").read_text()
@@ -177,7 +177,7 @@ class GuardrailsTests(unittest.TestCase):
     def test_all_electron_molden_passes_validation(self):
         # Regression for the electron_count typing defect: an accepted Molden must
         # validate and stay eligible for replay (verifier #319).
-        molden = EXAMPLES / "CDA/COBH3_ORCA/CO.molden"
+        molden = EXAMPLES / "CO.molden"
         md = inspect_wavefunction(molden)
         self.assertIsInstance(md["electron_count"], int)
         self.assertEqual(md["electron_count"], 14)
@@ -350,7 +350,7 @@ class UpstreamLogProvenanceTests(unittest.TestCase):
         return path
 
     def test_orca_log_verifies_empty_title_molden(self):
-        # Our real ORCA export has an empty [Title]; only the paid-for log proves
+        # The synthetic parser fixture has an empty [Title]; only the paired log proves
         # method/basis, and nothing is invented without it.
         without = inspect_wavefunction(self.orca_molden)
         self.assertTrue(without["ok"])

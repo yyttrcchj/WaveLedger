@@ -11,7 +11,7 @@ from unittest import mock
 from multiwfn_agent import provenance
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLES = ROOT / "examples" / "vendor"
+EXAMPLES = ROOT / "verification" / "fixtures" / "headers"
 
 
 class ProvenanceTests(unittest.TestCase):

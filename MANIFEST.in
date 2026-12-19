@@ -1,0 +1,10 @@
+include CITATION.cff
+recursive-include validation *.md *.py *.json *.molden
+recursive-include docs *.md *.json
+recursive-include verification/fixtures *
+recursive-include scripts *.py *.sh
+recursive-include benchmark *.py *.md
+prune benchmark/fixtures
+prune benchmark/v2/fixtures
+prune benchmark/v2/results
+global-exclude *.pyc

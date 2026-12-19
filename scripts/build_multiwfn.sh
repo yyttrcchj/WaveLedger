@@ -8,8 +8,8 @@ BUILD="${MULTIWFN_BUILD:-$ROOT/build}"
 JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN)}"
 FC="${FC:-gfortran}"
 CC="${CC:-gcc}"
-BLAS_LIBS="${BLAS_LIBS:--L/home/dell/miniconda3/lib -lopenblas}"
-BLAS_RPATH="${BLAS_RPATH:--Wl,-rpath,/home/dell/miniconda3/lib}"
+BLAS_LIBS="${BLAS_LIBS:--lopenblas}"
+BLAS_RPATH="${BLAS_RPATH:-}"
 
 command -v "$FC" >/dev/null || { echo "Missing Fortran compiler: $FC" >&2; exit 1; }
 command -v "$CC" >/dev/null || { echo "Missing C compiler: $CC" >&2; exit 1; }

@@ -1,8 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the required Multiwfn papers."
 title: "WaveLedger: A Replayable, Guardrailed Tool Layer for Auditable Wavefunction Analysis"
-version: 0.2.0.dev1
+version: 0.2.0
 type: software
+date-released: 2026-12-19
 authors:
   - name: "WaveLedger contributors"
 repository-code: "https://github.com/yyttrcchj/WaveLedger"
@@ -10,3 +11,4 @@ license: MIT
 abstract: >-
   Guardrailed CLI and optional MCP tool layer for deterministic,
   provenance-linked Multiwfn wavefunction analyses on finite molecules.
+  Includes an analytic two-centre test and software validation data.

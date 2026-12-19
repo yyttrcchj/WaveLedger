@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "waveledger"
-version = "0.2.0.dev1"
+version = "0.2.0"
 description = "WaveLedger provides a guardrailed, reproducible interface for Multiwfn analysis"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,7 +24,7 @@ Repository = "https://github.com/yyttrcchj/WaveLedger"
 [project.scripts]
 waveledger-audit = "multiwfn_agent.audit:main"
 waveledger = "multiwfn_agent.cli:app_main"
-# Deprecated compatibility aliases retained until v0.2.0.
+# Deprecated compatibility aliases retained in v0.2.0.
 waveldger = "multiwfn_agent.cli:app_main"
 multiwfn-agent = "multiwfn_agent.cli:app_main"
 

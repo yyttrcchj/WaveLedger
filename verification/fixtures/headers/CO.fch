@@ -1,0 +1,19 @@
+synthetic parser test b3lyp/cc-pvtz opted
+SP PBE1PBE def2TZVP
+Number of atoms                            I                2
+Number of translation vectors              I                0
+Charge                                     I                0
+Multiplicity                               I                1
+Number of electrons                        I                14
+Number of alpha electrons I 7
+Number of beta electrons I 7
+Route                                      C   N=           2
+# PBE1PBE/def2TZVP opt
+Atomic numbers                             I   N=           2
+ 6 8
+Nuclear charges                            R   N=           2
+  6.00000000E+00  8.00000000E+00
+Current cartesian coordinates              R   N=           6
+ 0 0 0 0 0 2
+Alpha MO coefficients                      R   N=           2
+ 1.0 0.0

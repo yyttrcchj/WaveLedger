@@ -275,8 +275,7 @@ charges** block; corrected/before values are diagnostics. The native
 normalization step can emit NaN under uncontrolled parallel settings, so finite
 checks and thread pinning are mandatory. With `nthreads=1`, `isilent=1`,
 `OMP_NUM_THREADS=1` and sufficient stack size, the stock binary produced finite
-CO final charges C=-0.02367132 and O=+0.02367132; this is a local native
-reference, not a cross-platform certification.
+CO final charges in a local test.
 
 **AIM:** main `2`; reselect electron density via `-11`, `1` if needed; search
 pair midpoints via `3`; search nuclei via `2`; generate paths via `8` when a
@@ -462,7 +461,7 @@ report the skip.
 
 ## 9. Optional upstream backend discovery
 
-The user's existing `/home/dell/script/orca.sh`, `gaussian.pbs`, and `xtb.sh`
+The user's existing `~/script/orca.sh`, `gaussian.pbs`, and `xtb.sh`
 are the source of truth for site submission conventions. The optional
 `backends.discover_backends()` API performs read-only inspection of script and
 binary paths/hashes, static embedded version strings, scheduler availability,

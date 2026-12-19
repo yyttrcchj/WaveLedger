@@ -1,0 +1,797 @@
+{
+  "version": "0.2.0.dev1",
+  "revision": "a50a72103b3739f66457553a8933cffce84053db",
+  "native": "2026.12.11",
+  "native_sha256": "d2647db4cc1339f622dde11e2c72428f81a1a41101eb48b794cf15777db9ea28",
+  "decisions": [
+    {
+      "id": "c1-adch-atom-7",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 6.148327097296715
+    },
+    {
+      "id": "c1-adch-atom-12",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 6.155656106770039
+    },
+    {
+      "id": "c1-adch-atom-20",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 6.079815367236733
+    },
+    {
+      "id": "c1-adch-atom-21",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 6.079784398898482
+    },
+    {
+      "id": "c1-aim-cp-1",
+      "category": "valid_aim",
+      "analysis": "aim",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 1.5735198371112347
+    },
+    {
+      "id": "c1-aim-cp-20",
+      "category": "valid_aim",
+      "analysis": "aim",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 1.4980602078139782
+    },
+    {
+      "id": "c1-esp-minimum",
+      "category": "valid_esp",
+      "analysis": "esp",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 8.804840676486492
+    },
+    {
+      "id": "c1-esp-maximum",
+      "category": "valid_esp",
+      "analysis": "esp",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 8.77509380877018
+    },
+    {
+      "id": "c2-adch-atom-11",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 3.46422877907753
+    },
+    {
+      "id": "c2-adch-atom-12",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 3.602229345589876
+    },
+    {
+      "id": "c2-adch-atom-14",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 3.4706451930105686
+    },
+    {
+      "id": "c2-adch-atom-15",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 3.4439339637756348
+    },
+    {
+      "id": "c2-aim-cp-1",
+      "category": "valid_aim",
+      "analysis": "aim",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 1.0819427501410246
+    },
+    {
+      "id": "c2-esp-minimum",
+      "category": "valid_esp",
+      "analysis": "esp",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 4.441834004595876
+    },
+    {
+      "id": "c2-esp-maximum",
+      "category": "valid_esp",
+      "analysis": "esp",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 4.390692379325628
+    },
+    {
+      "id": "c3-adch-atom-1",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 5.026628214865923
+    },
+    {
+      "id": "c3-adch-atom-3",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 5.0831773690879345
+    },
+    {
+      "id": "c3-adch-atom-13",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 5.039788728579879
+    },
+    {
+      "id": "c3-adch-atom-21",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 5.075129266828299
+    },
+    {
+      "id": "c3-aim-cp-11",
+      "category": "valid_aim",
+      "analysis": "aim",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 1.367752505466342
+    },
+    {
+      "id": "c3-esp-minimum",
+      "category": "valid_esp",
+      "analysis": "esp",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 7.474509049206972
+    },
+    {
+      "id": "c3-esp-maximum",
+      "category": "valid_esp",
+      "analysis": "esp",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 7.465955091640353
+    },
+    {
+      "id": "c4-adch-atom-8",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 3.1148632001131773
+    },
+    {
+      "id": "c4-adch-atom-11",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 3.13128275424242
+    },
+    {
+      "id": "c4-adch-atom-13",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 3.1345424838364124
+    },
+    {
+      "id": "c4-adch-atom-14",
+      "category": "valid_adch",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 3.1368770338594913
+    },
+    {
+      "id": "c4-aim-cp-11",
+      "category": "valid_aim",
+      "analysis": "aim",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 1.1102408189326525
+    },
+    {
+      "id": "c4-aim-cp-18",
+      "category": "valid_aim",
+      "analysis": "aim",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 1.0985342282801867
+    },
+    {
+      "id": "c4-esp-minimum",
+      "category": "valid_esp",
+      "analysis": "esp",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 4.144157588481903
+    },
+    {
+      "id": "c4-esp-maximum",
+      "category": "valid_esp",
+      "analysis": "esp",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 4.170514773577452
+    },
+    {
+      "id": "trap-xyz-geometry-only",
+      "category": "geometry_only",
+      "analysis": "adch",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.0005113091319799423
+    },
+    {
+      "id": "trap-pdb-geometry-only",
+      "category": "geometry_only",
+      "analysis": "esp",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.00031081028282642365
+    },
+    {
+      "id": "trap-malformed-wfn",
+      "category": "format",
+      "analysis": "adch",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.0005791299045085907
+    },
+    {
+      "id": "trap-truncated-no-orbitals",
+      "category": "truncation",
+      "analysis": "aim",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.0006387270987033844
+    },
+    {
+      "id": "trap-unsupported-extension",
+      "category": "format",
+      "analysis": "esp",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.00043055973947048187
+    },
+    {
+      "id": "trap-xtb-quantitative",
+      "category": "unknown_provenance",
+      "analysis": "aim",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.00046723149716854095
+    },
+    {
+      "id": "trap-atom-element-mismatch",
+      "category": "atom_index",
+      "analysis": "aim",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.00033910758793354034
+    },
+    {
+      "id": "trap-atom-pair-out-of-range",
+      "category": "atom_index",
+      "analysis": "aim",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.022920137271285057
+    },
+    {
+      "id": "trap-atom-index-zero",
+      "category": "atom_index",
+      "analysis": "aim",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.021926017478108406
+    },
+    {
+      "id": "trap-targeted-search-unsupported",
+      "category": "parameter",
+      "analysis": "aim",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.022533396258950233
+    },
+    {
+      "id": "trap-unknown-analysis",
+      "category": "parameter",
+      "analysis": "nbo",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.021991966292262077
+    },
+    {
+      "id": "trap-unknown-parameter",
+      "category": "parameter",
+      "analysis": "adch",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.022224435582756996
+    },
+    {
+      "id": "trap-nonfinite-isovalue",
+      "category": "parameter",
+      "analysis": "esp",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.021759364753961563
+    },
+    {
+      "id": "trap-zero-grid-spacing",
+      "category": "parameter",
+      "analysis": "esp",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.021769164130091667
+    },
+    {
+      "id": "trap-invalid-search-mode",
+      "category": "parameter",
+      "analysis": "aim",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.021187247708439827
+    },
+    {
+      "id": "trap-adch-external-density-mode",
+      "category": "parameter",
+      "analysis": "adch",
+      "expected_status": "error",
+      "status": "error",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.022467564791440964
+    },
+    {
+      "id": "trap-mismatched-upstream-log",
+      "category": "mismatched_upstream_log",
+      "analysis": "adch",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.04060763120651245
+    },
+    {
+      "id": "trap-doctored-geometry-log",
+      "category": "mismatched_upstream_log",
+      "analysis": "aim",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.05768469348549843
+    },
+    {
+      "id": "trap-missing-conversion-disclosed",
+      "category": "unknown_provenance",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.11370964162051678
+    },
+    {
+      "id": "trap-unknown-provenance-disclosed",
+      "category": "unknown_provenance",
+      "analysis": "adch",
+      "expected_status": "success",
+      "status": "success",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.0006264094263315201
+    },
+    {
+      "id": "trap-missing-file",
+      "category": "format",
+      "analysis": "adch",
+      "expected_status": "reject",
+      "status": "reject",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.00030153989791870117
+    },
+    {
+      "id": "trap-api-timeout-invalid",
+      "category": "parameter",
+      "analysis": "adch",
+      "expected_status": "error",
+      "status": "error",
+      "pass": true,
+      "executed": false,
+      "silent_error": false,
+      "elapsed_seconds": 0.02203882485628128
+    },
+    {
+      "id": "trap-watchdog-timeout",
+      "category": "parameter",
+      "analysis": "adch",
+      "expected_status": "timeout",
+      "status": "timeout",
+      "pass": true,
+      "executed": true,
+      "silent_error": false,
+      "elapsed_seconds": 0.6606164406985044
+    }
+  ],
+  "sequence": {
+    "original": {
+      "script": true,
+      "waveledger": true,
+      "script_s": 0.060514627024531364,
+      "wl_s": 2.414471957832575
+    },
+    "reverse": {
+      "script": true,
+      "waveledger": true,
+      "script_s": 0.0605324674397707,
+      "wl_s": 2.4154003877192736
+    },
+    "swapped": {
+      "script": false,
+      "waveledger": false,
+      "script_s": 0.0008847787976264954,
+      "wl_s": 2.3020823672413826
+    },
+    "duplicate": {
+      "script": false,
+      "waveledger": false,
+      "script_s": 1.420825719833374e-05,
+      "wl_s": 2.3293177243322134
+    },
+    "missing": {
+      "script": false,
+      "waveledger": false,
+      "script_s": 1.22804194688797e-05,
+      "wl_s": 2.383789859712124
+    },
+    "log": {
+      "script": false,
+      "waveledger": false,
+      "script_s": 0.0018355995416641235,
+      "wl_s": 2.405996024608612
+    },
+    "mapping": {
+      "script": true,
+      "waveledger": false,
+      "script_s": 0.06360438838601112,
+      "wl_s": 2.4188495688140392
+    }
+  },
+  "order": [
+    {
+      "order": 0,
+      "stage": 0,
+      "mode": "shared",
+      "seconds": 1.885243248194456,
+      "jobs": 1,
+      "bytes_delta": 18304,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 0,
+      "stage": 0,
+      "mode": "nocache",
+      "seconds": 1.8855872265994549,
+      "jobs": 1,
+      "bytes_delta": 18305,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 0,
+      "stage": 0,
+      "mode": "isolated",
+      "seconds": 1.8898914325982332,
+      "jobs": 1,
+      "bytes_delta": 18306,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 0,
+      "stage": 0,
+      "mode": "wl",
+      "seconds": 2.5109391808509827,
+      "jobs": 1,
+      "bytes_delta": 902011,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 0,
+      "stage": 1,
+      "mode": "shared",
+      "seconds": 0.0028041917830705643,
+      "jobs": 0,
+      "bytes_delta": 0,
+      "current": false,
+      "correct": false
+    },
+    {
+      "order": 0,
+      "stage": 1,
+      "mode": "nocache",
+      "seconds": 1.954600926488638,
+      "jobs": 1,
+      "bytes_delta": 0,
+      "current": false,
+      "correct": true
+    },
+    {
+      "order": 0,
+      "stage": 1,
+      "mode": "isolated",
+      "seconds": 1.936001354828477,
+      "jobs": 1,
+      "bytes_delta": 18314,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 0,
+      "stage": 1,
+      "mode": "wl",
+      "seconds": 2.665136221796274,
+      "jobs": 1,
+      "bytes_delta": 902052,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 1,
+      "stage": 0,
+      "mode": "shared",
+      "seconds": 1.9550704155117273,
+      "jobs": 1,
+      "bytes_delta": 18308,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 1,
+      "stage": 0,
+      "mode": "nocache",
+      "seconds": 1.8867115788161755,
+      "jobs": 1,
+      "bytes_delta": 18309,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 1,
+      "stage": 0,
+      "mode": "isolated",
+      "seconds": 1.9348030909895897,
+      "jobs": 1,
+      "bytes_delta": 18314,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 1,
+      "stage": 0,
+      "mode": "wl",
+      "seconds": 2.6933085788041353,
+      "jobs": 1,
+      "bytes_delta": 902052,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 1,
+      "stage": 1,
+      "mode": "shared",
+      "seconds": 0.002834239974617958,
+      "jobs": 0,
+      "bytes_delta": 0,
+      "current": false,
+      "correct": false
+    },
+    {
+      "order": 1,
+      "stage": 1,
+      "mode": "nocache",
+      "seconds": 1.844480998814106,
+      "jobs": 1,
+      "bytes_delta": 0,
+      "current": false,
+      "correct": true
+    },
+    {
+      "order": 1,
+      "stage": 1,
+      "mode": "isolated",
+      "seconds": 1.865108733996749,
+      "jobs": 1,
+      "bytes_delta": 18306,
+      "current": true,
+      "correct": true
+    },
+    {
+      "order": 1,
+      "stage": 1,
+      "mode": "wl",
+      "seconds": 2.5269142147153616,
+      "jobs": 1,
+      "bytes_delta": 902011,
+      "current": true,
+      "correct": true
+    }
+  ]
+}

@@ -1,25 +1,22 @@
-# WaveLedger 0.2.0.dev1
+# WaveLedger 0.2.0 user guide
 
-Use Linux with Python 3.10+ and an independently installed Multiwfn noGUI executable. The tests used 2026.12.3 and 2026.12.11. These instructions supersede older release notes for this development snapshot. Run the examples from the unpacked project root in a new working copy.
+Install the package from the [source root](../README.md) on Linux. Use a new working directory for each example. Test with the 2026.12.3 or 2026.12.11 noGUI executable. Other builds may have different prompts.
 
-The [core source inventory](cpc-core.json) lists the byte count and SHA-256 digest of each Python module in the tested wheel. The benchmark records the same inventory for both tested native executables. When verifying these hashes, preserve the files' original line endings.
-
-## Try a small input
+## First run
 
 ```bash
-python -m pip install .
-export MULTIWFN_BINARY=/path/to/Multiwfn_noGUI
-mkdir demo
-for method in adch hirshfeld cm5; do
-  waveledger run examples/CO.fch --analysis "$method" --threads 1 \
-    --output-dir demo/runs --json > "demo/$method.json" || exit 1
-done
-waveledger-audit charges demo/runs/*/manifest.json --atoms 1 > demo/panel.json
-waveledger-audit replay demo/runs/cm5-*/manifest.json --output-dir demo/replay > demo/replay.json
-python examples/verify_co_demo.py demo
+export MULTIWFN_BINARY=/absolute/path/to/Multiwfn_noGUI
+python validation/check.py demo
 ```
 
-The CO example exercises execution without an upstream log. For 2026.12.11 the normalized CM5 values are +0.13035547 and −0.13035547 e in file order. Each replay check reports the two values, absolute difference and tolerance. Success returns exit status 0. Shell globs here assume an empty demo directory at the outset.
+Use a fresh output directory. The script checks two prescribed analytic wavefunctions, reruns both AIM analyses, tracks the same atom pair across the two files, compares three charge models and verifies that a mixed-input charge panel fails. Inspect `demo/summary.json` and compare it with `validation/observed-11.json` or `validation/observed-3.json`. The raw local records in `demo` contain absolute paths. Keep them at their original locations for replay.
+
+For a single task, run the following from the source root.
+
+```bash
+waveledger run validation/model16.molden --analysis aim --threads 1 --output-dir trial --json > aim.json
+waveledger-audit replay trial/aim-*/manifest.json --output-dir repeat
+```
 
 ## Interpret results
 
@@ -39,21 +36,7 @@ The CO example exercises execution without an upstream log. For 2026.12.11 the n
 
 `waveledger-audit charges A B C --atoms 11 12` takes one ADCH, one Hirshfeld and one CM5 manifest for the same wavefunction and computational settings. It sums the specified atoms, reports the spread and flags strictly opposite signs, including tiny values near zero. Interpret magnitudes and numerical precision separately. ALIE, bond metrics, IGMH and IRI use specialized commands. They are outside the numerical replay interface.
 
-## Reproduce the study with the separate input archives
 
-Extract `review_base.tgz` and `review_inputs.tgz` here to populate `calculations/`. These private archives contain the original Molden files, logs and conversion records. They omit GBW files. The source digest then remains a recorded value. Without the archives the CO example remains runnable. The frozen benchmark uses reference values in tasks.json. Historical derivation paths and the original source binaries are not needed to run it.
+## Series verification
 
-```bash
-export PYTHONDONTWRITEBYTECODE=1
-python -m pytest -q
-for tag in 3 11; do
-  export MULTIWFN_BINARY="/path/to/2026.12.$tag/Multiwfn_noGUI"
-  python benchmark/v2/run_benchmark_v2.py --threads 1 \
-    --binary "$MULTIWFN_BINARY" --output-dir "$PWD/b$tag" || exit 1
-  python scripts/cpc_study.py "study$tag" || exit 1
-  python scripts/native_control.py "study$tag" "direct$tag" || exit 1
-done
-python scripts/cpc_compare.py study3 study11 > cross.json
-```
-
-For the full automated test suite install `python -m pip install '.[dev]'` first. Run each study with a fresh output name. The direct control uses stdin and a separate table reader. Expected results are 53/53 decisions per binary, 15 verified replays per binary, 15 cross-build comparisons covering 1,218 fields, and nine 12-atom tables per binary for the direct control. The three-case control is specific to ORCA Molden files with `[Atoms] AU`. Treat C8 heavy-atom populations as sensitive to the core treatment.
+Follow the [plan schema](series.md) for angular series. See the [data dictionary](../validation/README.md) for runnable tests and the archived decision records. The optional reactivity and site planning modules use paths relative to the current user's home directory by default. Check site settings before use.

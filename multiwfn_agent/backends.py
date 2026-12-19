@@ -21,15 +21,15 @@ from typing import Any
 
 SCHEMA_VERSION = "1.0"
 DEFAULT_SCRIPTS = {
-    "orca": Path("/home/dell/script/orca.sh"),
-    "gaussian": Path("/home/dell/script/gaussian.pbs"),
-    "xtb": Path("/home/dell/script/xtb.sh"),
+    "orca": Path(f"{Path.home()}/script/orca.sh"),
+    "gaussian": Path(f"{Path.home()}/script/gaussian.pbs"),
+    "xtb": Path(f"{Path.home()}/script/xtb.sh"),
 }
 SCRIPT_ENV = {"orca": "ORCA_SCRIPT", "gaussian": "Gaussian_SCRIPT", "xtb": "XTB_SCRIPT"}
 DEFAULT_BINARIES = {
-    "orca": "/home/dell/software/orca/orca611/orca",
-    "gaussian": "/home/dell/software/Gaussian/g16/g16",
-    "xtb": "/home/dell/software/xtb-dist/bin/xtb",
+    "orca": f"{Path.home()}/software/orca/orca611/orca",
+    "gaussian": f"{Path.home()}/software/Gaussian/g16/g16",
+    "xtb": f"{Path.home()}/software/xtb-dist/bin/xtb",
 }
 PATH_BINARY = {"orca": "orca", "gaussian": "g16", "xtb": "xtb"}
 INPUT_SUFFIXES = {
@@ -37,8 +37,8 @@ INPUT_SUFFIXES = {
     "gaussian": {".gjf", ".com"},
     "xtb": {".xyz", ".mol", ".sdf", ".pdb", ".gen", ".vasp", ".poscar", ".coord", ""},
 }
-XTB_PARAMETER_DIR = Path("/home/dell/software/xtb-dist/share/xtb")
-SCRATCH_HELPER = Path("/home/dell/script/dft_scratch.sh")
+XTB_PARAMETER_DIR = Path(f"{Path.home()}/software/xtb-dist/share/xtb")
+SCRATCH_HELPER = Path(f"{Path.home()}/script/dft_scratch.sh")
 MAX_STATIC_SCAN_BYTES = 160 * 1024 * 1024
 # One live job per workdir.  ORCA/Gaussian/xTB all write engine state under fixed
 # names in the PBS workdir, so a second concurrent run reads half-written files and
@@ -218,10 +218,10 @@ def _script_semantics(backend: str) -> dict[str, Any]:
     }
     if backend == "orca":
         common.update({
-            "environment": {"PATH_append": "/home/dell/software/openmpi/bin",
-                            "LD_LIBRARY_PATH_append": "/home/dell/software/openmpi/lib",
-                            "PATH_prepend": "/home/dell/software/orca/orca611"},
-            "engine_command": "/home/dell/software/orca/orca611/orca orca.inp > orca.out",
+            "environment": {"PATH_append": f"{Path.home()}/software/openmpi/bin",
+                            "LD_LIBRARY_PATH_append": f"{Path.home()}/software/openmpi/lib",
+                            "PATH_prepend": f"{Path.home()}/software/orca/orca611"},
+            "engine_command": f"{Path.home()}/software/orca/orca611/orca orca.inp > orca.out",
             "input_argument": None, "input_filename": "orca.inp",
             "output_conventions": {"engine_stdout": "orca.out", "scheduler_log": {"value": None, "established": False, "note": "Unknown until submission; verify scheduler output after job creation"}},
             "notes": ["NP is calculated from PBS_NODEFILE but not used; the engine command is serial."],
@@ -261,7 +261,7 @@ def _requirements(backend: str) -> list[dict[str, Any]]:
     if backend in {"orca", "gaussian"}:
         requirements.append({"name": "scratch_helper", "path": str(SCRATCH_HELPER), "kind": "file", "required": True})
     if backend == "orca":
-        requirements.append({"name": "openmpi_library_directory", "path": "/home/dell/software/openmpi/lib",
+        requirements.append({"name": "openmpi_library_directory", "path": f"{Path.home()}/software/openmpi/lib",
                              "kind": "directory", "required": True})
     elif backend == "xtb":
         requirements.append({"name": "xtb_parameter_directory", "path": str(XTB_PARAMETER_DIR),

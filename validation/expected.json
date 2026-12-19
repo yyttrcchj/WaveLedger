@@ -1,0 +1,40 @@
+[
+  {
+    "file": "model16.molden",
+    "sha256": "d9e2b35e761f0c200f68a7fee5fefa3ea90fdeb60d271ccddf15062ac4b3fd5e",
+    "distance_bohr": 1.6,
+    "rho": 0.44201775018251577,
+    "laplacian": -3.041082121255708,
+    "adch": [
+      0,
+      0
+    ],
+    "cm5": [
+      0,
+      0
+    ],
+    "hirshfeld": [
+      0,
+      0
+    ]
+  },
+  {
+    "file": "model20.molden",
+    "sha256": "5286b5f734191937919f2f9d947b74ebbd059e7052049b5d9021493b67242a6c",
+    "distance_bohr": 2.0,
+    "rho": 0.2421960618614415,
+    "laplacian": -0.968784247445766,
+    "adch": [
+      0,
+      0
+    ],
+    "cm5": [
+      0,
+      0
+    ],
+    "hirshfeld": [
+      0,
+      0
+    ]
+  }
+]

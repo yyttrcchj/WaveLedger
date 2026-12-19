@@ -1,0 +1,28 @@
+[Molden Format]
+[Title]
+Analytic two-centre Gaussian model for software tests
+[Atoms] AU
+H 1 1 0.0 0.0 -1.0
+H 2 1 0.0 0.0  1.0
+[GTO]
+1 0
+ s 1 1.00
+  1.0000000000 1.0000000000
+
+2 0
+ s 1 1.00
+  1.0000000000 1.0000000000
+
+[MO]
+ Sym= A
+ Ene= -0.500000
+ Spin= Alpha
+ Occup= 2.000000
+  1 0.663625300142287
+  2 0.663625300142287
+ Sym= B
+ Ene= 0.500000
+ Spin= Alpha
+ Occup= 0.000000
+  1 0.760433311589408
+  2 -0.760433311589408

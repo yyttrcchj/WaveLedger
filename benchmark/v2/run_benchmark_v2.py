@@ -298,6 +298,8 @@ def main() -> int:
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--binary", type=Path, default=ROOT / "Multiwfn_2026.12.3_bin_Linux_noGUI/Multiwfn_noGUI")
     args = parser.parse_args()
+    if not args.tasks.is_file():
+        parser.error("Study tasks unavailable. Supply --tasks or run python validation/check.py demo.")
     args.output_dir = args.output_dir.resolve()
     args.binary = resolve_binary(str(args.binary))
     args.output_dir.mkdir(parents=True, exist_ok=False)

@@ -53,9 +53,9 @@ SCHEMA_VERSION = "1.0"
 ANALYSIS = "bdd"
 
 DEFAULT_METHOD = "B3LYP 6-31G*"
-DEFAULT_ORCA = "/home/dell/software/orca/orca611/orca"
-DEFAULT_MPI_BIN = "/home/dell/software/openmpi/bin"
-DEFAULT_MPI_LIB = "/home/dell/software/openmpi/lib"
+DEFAULT_ORCA = f"{Path.home()}/software/orca/orca611/orca"
+DEFAULT_MPI_BIN = f"{Path.home()}/software/openmpi/bin"
+DEFAULT_MPI_LIB = f"{Path.home()}/software/openmpi/lib"
 
 #: Supported N-state (charge, multiplicity) -> the three vertical states.
 #: N+1 means the system gains one electron (charge minus one); N-1 means it
@@ -437,7 +437,7 @@ def _default_multiwfn() -> str:
         if candidate.is_file():
             return str(candidate)
     # Fall back to the skill's reference binary path.
-    return "/home/dell/software/multiwfn/Multiwfn_2026.3.27_bin_Linux_noGUI/Multiwfn_noGUI"
+    return f"{Path.home()}/software/multiwfn/Multiwfn_2026.3.27_bin_Linux_noGUI/Multiwfn_noGUI"
 
 
 # Multiwfn menu sequences (Multiwfn CDFT module, option 22).  These are copied
