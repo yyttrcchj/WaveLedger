@@ -207,11 +207,11 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--threads", type=int, default=1)
-    parser.add_argument("--binary", type=Path, default=ROOT / "Multiwfn_2026.12.3_bin_Linux_noGUI/Multiwfn_noGUI", help="numerical-reference vendor binary; compiled build is not substituted")
+    parser.add_argument("--binary", type=Path, default=ROOT / "Multiwfn_2026.12.11_bin_Linux_noGUI/Multiwfn_noGUI", help="numerical-reference vendor binary; compiled build is not substituted")
     args = parser.parse_args()
     args.binary = resolve_binary(str(args.binary) if args.binary else None)
     suite = json.loads(args.tasks.read_text(encoding="utf-8"))
-    if args.binary.resolve() != (ROOT / "Multiwfn_2026.12.3_bin_Linux_noGUI/Multiwfn_noGUI").resolve():
+    if args.binary.resolve() != (ROOT / "Multiwfn_2026.12.11_bin_Linux_noGUI/Multiwfn_noGUI").resolve():
         print("WARNING: non-default binary selected; publication numeric figures use the vendor reference by policy.", file=sys.stderr)
     stamp = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%SZ")
     run_dir = (args.output_dir or ROOT / "benchmark/results" / stamp).resolve()
@@ -239,7 +239,7 @@ def main() -> int:
     dump(run_dir / "raw-results.json", summary)
     write_markdown(run_dir, summary)
     inputs = [args.tasks, Path(__file__), *sorted((ROOT / "benchmark/fixtures").glob("*")), *sorted((ROOT / "multiwfn_agent").glob("*.py")), args.binary]
-    inputs += [Path(p) for p in ("examples/CO.fch", "examples/PhenolDimer.wfn", "Multiwfn_2026.12.3_bin_Linux_noGUI/examples/phenol.xyz", "Multiwfn_2026.12.3_bin_Linux_noGUI/examples/anthracene.pdb")]
+    inputs += [Path(p) for p in ("examples/CO.fch", "examples/PhenolDimer.wfn", "Multiwfn_2026.12.11_bin_Linux_noGUI/examples/phenol.xyz", "Multiwfn_2026.12.11_bin_Linux_noGUI/examples/anthracene.pdb")]
     manifest = {
         "schema_version": "1.0", "run_id": run_dir.name, "scope": suite["scope"],
         "created_utc": summary["created_utc"], "binary": binary_info,

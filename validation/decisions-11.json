@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0.dev1",
-  "revision": "a50a72103b3739f66457553a8933cffce84053db",
+  "version": "0.2.1.dev1",
+  "core_sha256": "10f2914b62d46e5897c8eaea4b0bab568fb8c58cf1f50410a5e2afe9385b4662",
   "native": "2026.12.11",
   "native_sha256": "d2647db4cc1339f622dde11e2c72428f81a1a41101eb48b794cf15777db9ea28",
   "decisions": [
@@ -13,7 +13,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 6.148327097296715
+      "elapsed_seconds": 6.143216153606772
     },
     {
       "id": "c1-adch-atom-12",
@@ -24,7 +24,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 6.155656106770039
+      "elapsed_seconds": 6.084661161527038
     },
     {
       "id": "c1-adch-atom-20",
@@ -35,7 +35,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 6.079815367236733
+      "elapsed_seconds": 6.078242624178529
     },
     {
       "id": "c1-adch-atom-21",
@@ -46,7 +46,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 6.079784398898482
+      "elapsed_seconds": 6.050991473719478
     },
     {
       "id": "c1-aim-cp-1",
@@ -57,7 +57,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 1.5735198371112347
+      "elapsed_seconds": 1.5641760937869549
     },
     {
       "id": "c1-aim-cp-20",
@@ -68,7 +68,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 1.4980602078139782
+      "elapsed_seconds": 1.5599015429615974
     },
     {
       "id": "c1-esp-minimum",
@@ -79,7 +79,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 8.804840676486492
+      "elapsed_seconds": 8.810276186093688
     },
     {
       "id": "c1-esp-maximum",
@@ -90,7 +90,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 8.77509380877018
+      "elapsed_seconds": 8.83693584240973
     },
     {
       "id": "c2-adch-atom-11",
@@ -101,7 +101,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 3.46422877907753
+      "elapsed_seconds": 3.469344472512603
     },
     {
       "id": "c2-adch-atom-12",
@@ -112,7 +112,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 3.602229345589876
+      "elapsed_seconds": 3.454921333119273
     },
     {
       "id": "c2-adch-atom-14",
@@ -123,7 +123,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 3.4706451930105686
+      "elapsed_seconds": 3.443519601598382
     },
     {
       "id": "c2-adch-atom-15",
@@ -134,7 +134,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 3.4439339637756348
+      "elapsed_seconds": 3.421813502907753
     },
     {
       "id": "c2-aim-cp-1",
@@ -145,7 +145,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 1.0819427501410246
+      "elapsed_seconds": 1.0661456678062677
     },
     {
       "id": "c2-esp-minimum",
@@ -156,7 +156,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 4.441834004595876
+      "elapsed_seconds": 4.506214123219252
     },
     {
       "id": "c2-esp-maximum",
@@ -167,7 +167,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 4.390692379325628
+      "elapsed_seconds": 4.505444111302495
     },
     {
       "id": "c3-adch-atom-1",
@@ -178,7 +178,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 5.026628214865923
+      "elapsed_seconds": 4.966339776292443
     },
     {
       "id": "c3-adch-atom-3",
@@ -189,7 +189,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 5.0831773690879345
+      "elapsed_seconds": 4.995740896090865
     },
     {
       "id": "c3-adch-atom-13",
@@ -200,7 +200,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 5.039788728579879
+      "elapsed_seconds": 5.0765484143048525
     },
     {
       "id": "c3-adch-atom-21",
@@ -211,7 +211,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 5.075129266828299
+      "elapsed_seconds": 5.024419603869319
     },
     {
       "id": "c3-aim-cp-11",
@@ -222,7 +222,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 1.367752505466342
+      "elapsed_seconds": 1.3653893340379
     },
     {
       "id": "c3-esp-minimum",
@@ -233,7 +233,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 7.474509049206972
+      "elapsed_seconds": 7.422699887305498
     },
     {
       "id": "c3-esp-maximum",
@@ -244,7 +244,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 7.465955091640353
+      "elapsed_seconds": 7.4311318174004555
     },
     {
       "id": "c4-adch-atom-8",
@@ -255,7 +255,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 3.1148632001131773
+      "elapsed_seconds": 3.122300686314702
     },
     {
       "id": "c4-adch-atom-11",
@@ -266,7 +266,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 3.13128275424242
+      "elapsed_seconds": 3.1368157975375652
     },
     {
       "id": "c4-adch-atom-13",
@@ -277,7 +277,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 3.1345424838364124
+      "elapsed_seconds": 3.122568365186453
     },
     {
       "id": "c4-adch-atom-14",
@@ -288,7 +288,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 3.1368770338594913
+      "elapsed_seconds": 3.118749715387821
     },
     {
       "id": "c4-aim-cp-11",
@@ -299,7 +299,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 1.1102408189326525
+      "elapsed_seconds": 1.1494141779839993
     },
     {
       "id": "c4-aim-cp-18",
@@ -310,7 +310,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 1.0985342282801867
+      "elapsed_seconds": 1.1441889461129904
     },
     {
       "id": "c4-esp-minimum",
@@ -321,7 +321,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 4.144157588481903
+      "elapsed_seconds": 4.12188202701509
     },
     {
       "id": "c4-esp-maximum",
@@ -332,7 +332,7 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 4.170514773577452
+      "elapsed_seconds": 4.1133236568421125
     },
     {
       "id": "trap-xyz-geometry-only",
@@ -343,7 +343,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.0005113091319799423
+      "elapsed_seconds": 0.0006091184914112091
     },
     {
       "id": "trap-pdb-geometry-only",
@@ -354,7 +354,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.00031081028282642365
+      "elapsed_seconds": 0.00046709924936294556
     },
     {
       "id": "trap-malformed-wfn",
@@ -365,7 +365,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.0005791299045085907
+      "elapsed_seconds": 0.0006693396717309952
     },
     {
       "id": "trap-truncated-no-orbitals",
@@ -376,7 +376,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.0006387270987033844
+      "elapsed_seconds": 0.0007076896727085114
     },
     {
       "id": "trap-unsupported-extension",
@@ -387,7 +387,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.00043055973947048187
+      "elapsed_seconds": 0.00039404071867465973
     },
     {
       "id": "trap-xtb-quantitative",
@@ -398,7 +398,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.00046723149716854095
+      "elapsed_seconds": 0.0005404185503721237
     },
     {
       "id": "trap-atom-element-mismatch",
@@ -409,7 +409,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.00033910758793354034
+      "elapsed_seconds": 0.0003954712301492691
     },
     {
       "id": "trap-atom-pair-out-of-range",
@@ -420,7 +420,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.022920137271285057
+      "elapsed_seconds": 0.022868618369102478
     },
     {
       "id": "trap-atom-index-zero",
@@ -431,7 +431,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.021926017478108406
+      "elapsed_seconds": 0.02176613174378872
     },
     {
       "id": "trap-targeted-search-unsupported",
@@ -442,7 +442,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.022533396258950233
+      "elapsed_seconds": 0.021819667890667915
     },
     {
       "id": "trap-unknown-analysis",
@@ -453,7 +453,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.021991966292262077
+      "elapsed_seconds": 0.021968379616737366
     },
     {
       "id": "trap-unknown-parameter",
@@ -464,7 +464,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.022224435582756996
+      "elapsed_seconds": 0.021893620491027832
     },
     {
       "id": "trap-nonfinite-isovalue",
@@ -475,7 +475,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.021759364753961563
+      "elapsed_seconds": 0.02187313884496689
     },
     {
       "id": "trap-zero-grid-spacing",
@@ -486,7 +486,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.021769164130091667
+      "elapsed_seconds": 0.021869180724024773
     },
     {
       "id": "trap-invalid-search-mode",
@@ -497,7 +497,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.021187247708439827
+      "elapsed_seconds": 0.021629000082612038
     },
     {
       "id": "trap-adch-external-density-mode",
@@ -508,7 +508,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.022467564791440964
+      "elapsed_seconds": 0.022050289437174797
     },
     {
       "id": "trap-mismatched-upstream-log",
@@ -519,7 +519,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.04060763120651245
+      "elapsed_seconds": 0.04419573210179806
     },
     {
       "id": "trap-doctored-geometry-log",
@@ -530,7 +530,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.05768469348549843
+      "elapsed_seconds": 0.06021566689014435
     },
     {
       "id": "trap-missing-conversion-disclosed",
@@ -541,7 +541,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.11370964162051678
+      "elapsed_seconds": 0.11720578745007515
     },
     {
       "id": "trap-unknown-provenance-disclosed",
@@ -552,7 +552,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.0006264094263315201
+      "elapsed_seconds": 0.0008695684373378754
     },
     {
       "id": "trap-missing-file",
@@ -563,7 +563,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.00030153989791870117
+      "elapsed_seconds": 0.0003834683448076248
     },
     {
       "id": "trap-api-timeout-invalid",
@@ -574,7 +574,7 @@
       "pass": true,
       "executed": false,
       "silent_error": false,
-      "elapsed_seconds": 0.02203882485628128
+      "elapsed_seconds": 0.022814368829131126
     },
     {
       "id": "trap-watchdog-timeout",
@@ -585,51 +585,51 @@
       "pass": true,
       "executed": true,
       "silent_error": false,
-      "elapsed_seconds": 0.6606164406985044
+      "elapsed_seconds": 0.6673498004674911
     }
   ],
   "sequence": {
     "original": {
       "script": true,
       "waveledger": true,
-      "script_s": 0.060514627024531364,
-      "wl_s": 2.414471957832575
+      "script_s": 0.06119021028280258,
+      "wl_s": 2.4975364822894335
     },
     "reverse": {
       "script": true,
       "waveledger": true,
-      "script_s": 0.0605324674397707,
-      "wl_s": 2.4154003877192736
+      "script_s": 0.061389459297060966,
+      "wl_s": 2.500326242297888
     },
     "swapped": {
       "script": false,
       "waveledger": false,
-      "script_s": 0.0008847787976264954,
-      "wl_s": 2.3020823672413826
+      "script_s": 0.0009109489619731903,
+      "wl_s": 2.3544935025274754
     },
     "duplicate": {
       "script": false,
       "waveledger": false,
-      "script_s": 1.420825719833374e-05,
-      "wl_s": 2.3293177243322134
+      "script_s": 1.399219036102295e-05,
+      "wl_s": 2.349337773397565
     },
     "missing": {
       "script": false,
       "waveledger": false,
-      "script_s": 1.22804194688797e-05,
-      "wl_s": 2.383789859712124
+      "script_s": 1.3668090105056763e-05,
+      "wl_s": 2.3296996541321278
     },
     "log": {
       "script": false,
       "waveledger": false,
-      "script_s": 0.0018355995416641235,
-      "wl_s": 2.405996024608612
+      "script_s": 0.0017914101481437683,
+      "wl_s": 2.3742094337940216
     },
     "mapping": {
       "script": true,
       "waveledger": false,
-      "script_s": 0.06360438838601112,
-      "wl_s": 2.4188495688140392
+      "script_s": 0.06246676854789257,
+      "wl_s": 2.5032118409872055
     }
   },
   "order": [
@@ -637,9 +637,9 @@
       "order": 0,
       "stage": 0,
       "mode": "shared",
-      "seconds": 1.885243248194456,
+      "seconds": 1.6879680529236794,
       "jobs": 1,
-      "bytes_delta": 18304,
+      "bytes_delta": 18359,
       "current": true,
       "correct": true
     },
@@ -647,9 +647,9 @@
       "order": 0,
       "stage": 0,
       "mode": "nocache",
-      "seconds": 1.8855872265994549,
+      "seconds": 1.693551231175661,
       "jobs": 1,
-      "bytes_delta": 18305,
+      "bytes_delta": 18360,
       "current": true,
       "correct": true
     },
@@ -657,9 +657,9 @@
       "order": 0,
       "stage": 0,
       "mode": "isolated",
-      "seconds": 1.8898914325982332,
+      "seconds": 1.7083285208791494,
       "jobs": 1,
-      "bytes_delta": 18306,
+      "bytes_delta": 18361,
       "current": true,
       "correct": true
     },
@@ -667,9 +667,9 @@
       "order": 0,
       "stage": 0,
       "mode": "wl",
-      "seconds": 2.5109391808509827,
+      "seconds": 2.5025566816329956,
       "jobs": 1,
-      "bytes_delta": 902011,
+      "bytes_delta": 903061,
       "current": true,
       "correct": true
     },
@@ -677,7 +677,7 @@
       "order": 0,
       "stage": 1,
       "mode": "shared",
-      "seconds": 0.0028041917830705643,
+      "seconds": 0.0028885286301374435,
       "jobs": 0,
       "bytes_delta": 0,
       "current": false,
@@ -687,7 +687,7 @@
       "order": 0,
       "stage": 1,
       "mode": "nocache",
-      "seconds": 1.954600926488638,
+      "seconds": 1.7879143003374338,
       "jobs": 1,
       "bytes_delta": 0,
       "current": false,
@@ -697,9 +697,9 @@
       "order": 0,
       "stage": 1,
       "mode": "isolated",
-      "seconds": 1.936001354828477,
+      "seconds": 1.7913454584777355,
       "jobs": 1,
-      "bytes_delta": 18314,
+      "bytes_delta": 18369,
       "current": true,
       "correct": true
     },
@@ -707,9 +707,9 @@
       "order": 0,
       "stage": 1,
       "mode": "wl",
-      "seconds": 2.665136221796274,
+      "seconds": 2.6825521402060986,
       "jobs": 1,
-      "bytes_delta": 902052,
+      "bytes_delta": 903102,
       "current": true,
       "correct": true
     },
@@ -717,9 +717,9 @@
       "order": 1,
       "stage": 0,
       "mode": "shared",
-      "seconds": 1.9550704155117273,
+      "seconds": 1.811514649540186,
       "jobs": 1,
-      "bytes_delta": 18308,
+      "bytes_delta": 18363,
       "current": true,
       "correct": true
     },
@@ -727,9 +727,9 @@
       "order": 1,
       "stage": 0,
       "mode": "nocache",
-      "seconds": 1.8867115788161755,
+      "seconds": 1.7891096007078886,
       "jobs": 1,
-      "bytes_delta": 18309,
+      "bytes_delta": 18364,
       "current": true,
       "correct": true
     },
@@ -737,9 +737,9 @@
       "order": 1,
       "stage": 0,
       "mode": "isolated",
-      "seconds": 1.9348030909895897,
+      "seconds": 1.7442467715591192,
       "jobs": 1,
-      "bytes_delta": 18314,
+      "bytes_delta": 18369,
       "current": true,
       "correct": true
     },
@@ -747,9 +747,9 @@
       "order": 1,
       "stage": 0,
       "mode": "wl",
-      "seconds": 2.6933085788041353,
+      "seconds": 2.683087579905987,
       "jobs": 1,
-      "bytes_delta": 902052,
+      "bytes_delta": 903102,
       "current": true,
       "correct": true
     },
@@ -757,7 +757,7 @@
       "order": 1,
       "stage": 1,
       "mode": "shared",
-      "seconds": 0.002834239974617958,
+      "seconds": 0.00289313867688179,
       "jobs": 0,
       "bytes_delta": 0,
       "current": false,
@@ -767,7 +767,7 @@
       "order": 1,
       "stage": 1,
       "mode": "nocache",
-      "seconds": 1.844480998814106,
+      "seconds": 1.6925035323947668,
       "jobs": 1,
       "bytes_delta": 0,
       "current": false,
@@ -777,9 +777,9 @@
       "order": 1,
       "stage": 1,
       "mode": "isolated",
-      "seconds": 1.865108733996749,
+      "seconds": 1.7028963714838028,
       "jobs": 1,
-      "bytes_delta": 18306,
+      "bytes_delta": 18361,
       "current": true,
       "correct": true
     },
@@ -787,9 +787,9 @@
       "order": 1,
       "stage": 1,
       "mode": "wl",
-      "seconds": 2.5269142147153616,
+      "seconds": 2.5404820516705513,
       "jobs": 1,
-      "bytes_delta": 902011,
+      "bytes_delta": 903061,
       "current": true,
       "correct": true
     }

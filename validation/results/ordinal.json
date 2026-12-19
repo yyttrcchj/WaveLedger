@@ -1,0 +1,71 @@
+{
+  "version": "2026.12.11",
+  "binary_sha256": "d2647db4cc1339f622dde11e2c72428f81a1a41101eb48b794cf15777db9ea28",
+  "rows": [
+    {
+      "geometry": "A",
+      "canonical_order_in_file": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "tracked_index": 2,
+      "rho": 0.3356626522,
+      "fixed_index": 2,
+      "fixed_result": {
+        "labels": [
+          3,
+          4
+        ],
+        "rho": 0.3356626522
+      },
+      "analytic_isolated_pair_rho": 0.3356626522382855,
+      "sha256": "d7535a1cc909344630fc61999ad2194692df77bbaec1a5232f6228b11e5658f2"
+    },
+    {
+      "geometry": "B0",
+      "canonical_order_in_file": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "tracked_index": 2,
+      "rho": 0.2421960619,
+      "fixed_index": 2,
+      "fixed_result": {
+        "labels": [
+          3,
+          4
+        ],
+        "rho": 0.2421960619
+      },
+      "analytic_isolated_pair_rho": 0.2421960618614415,
+      "sha256": "d9283a0ace8ae26ba7f982db65e8607c353bb86e7109c1812336ccc1fe58f83b"
+    },
+    {
+      "geometry": "B",
+      "canonical_order_in_file": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "tracked_index": 1,
+      "rho": 0.2421960619,
+      "fixed_index": 2,
+      "fixed_result": {
+        "labels": [
+          1,
+          2
+        ],
+        "rho": 0.4420177502
+      },
+      "analytic_isolated_pair_rho": 0.2421960618614415,
+      "sha256": "b0137330a94c541f0e6437129d354e765674e72facb002d98859f8194c4da8f0"
+    }
+  ],
+  "fixed_ratio": 1.3168511519018498,
+  "tracked_ratio": 0.7215460531953695
+}

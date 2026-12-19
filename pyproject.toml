@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "waveledger"
-version = "0.2.0"
-description = "WaveLedger provides a guardrailed, reproducible interface for Multiwfn analysis"
+version = "0.2.1.dev1"
+description = "Verification of atom-resolved Multiwfn results across molecular geometries"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

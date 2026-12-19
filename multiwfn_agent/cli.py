@@ -368,14 +368,14 @@ def _doctor(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     binary = getattr(args, "binary", None) or os.environ.get("MULTIWFN_BINARY")
     if not binary:
         for candidate in (
-            "Multiwfn_2026.12.3_bin_Linux_noGUI/Multiwfn_noGUI",
+            "Multiwfn_2026.12.11_bin_Linux_noGUI/Multiwfn_noGUI",
             "build/Multiwfn_noGUI",
         ):
             if Path(candidate).is_file():
                 binary = candidate
                 break
         else:
-            binary = "Multiwfn_2026.12.3_bin_Linux_noGUI/Multiwfn_noGUI"
+            binary = "Multiwfn_2026.12.11_bin_Linux_noGUI/Multiwfn_noGUI"
     checks["binary"] = str(binary)
     checks["binary_found"] = Path(binary).is_file()
     try:

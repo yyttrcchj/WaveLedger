@@ -5,7 +5,7 @@ return compact JSON-safe dictionaries.  Multiwfn performs the calculation in an
 isolated directory; large grids stay on disk and are represented by hashed
 artifact handles.  Periodic systems are deliberately unsupported.
 
-Menu evidence: Multiwfn 2026.12.3 ``visweak.f90`` and ``otherfunc.f90``:
+Menu evidence: upstream ``visweak.f90`` and ``otherfunc.f90``:
 * IGMH: main 20 -> 11 -> fragment count/atom lists -> grid -> post 3.
 * IRI:   main 20 -> 4 -> grid -> post 3.
 

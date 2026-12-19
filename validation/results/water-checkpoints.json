@@ -1,0 +1,122 @@
+{
+  "pyscf": "2.13.1",
+  "rows": [
+    {
+      "id": "cc-pvdz-27",
+      "differences": {
+        "electron_count": 7.105427357601002e-15,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 3.400058012914542e-16,
+      "byte_identical_molden": true
+    },
+    {
+      "id": "cc-pvdz-29",
+      "differences": {
+        "electron_count": 1.4210854715202004e-14,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 9.020562075079397e-17,
+      "byte_identical_molden": true
+    },
+    {
+      "id": "cc-pvdz-32",
+      "differences": {
+        "electron_count": 1.4210854715202004e-14,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 1.8388068845354155e-16,
+      "byte_identical_molden": true
+    },
+    {
+      "id": "cc-pvdz-35",
+      "differences": {
+        "electron_count": 3.552713678800501e-15,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 5.2909066017292616e-17,
+      "byte_identical_molden": true
+    },
+    {
+      "id": "aug-cc-pvdz-27",
+      "differences": {
+        "electron_count": 3.552713678800501e-14,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 1.942890293094024e-16,
+      "byte_identical_molden": true
+    },
+    {
+      "id": "aug-cc-pvdz-29",
+      "differences": {
+        "electron_count": 6.039613253960852e-14,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 1.700029006457271e-16,
+      "byte_identical_molden": true
+    },
+    {
+      "id": "aug-cc-pvdz-32",
+      "differences": {
+        "electron_count": 0.0,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 3.8163916471489756e-17,
+      "byte_identical_molden": true
+    },
+    {
+      "id": "aug-cc-pvdz-35",
+      "differences": {
+        "electron_count": 1.0658141036401503e-14,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 1.0408340855860843e-17,
+      "byte_identical_molden": true
+    },
+    {
+      "id": "aug-cc-pvdz-32-permuted",
+      "differences": {
+        "electron_count": 5.684341886080802e-14,
+        "total_energy_Eh": 0.0,
+        "position_bohr": 0.0,
+        "rho": 0.0,
+        "laplacian": 0.0,
+        "eigenvalue": 0.0
+      },
+      "reexport_density_difference": 1.0234868508263162e-16,
+      "byte_identical_molden": true
+    }
+  ]
+}

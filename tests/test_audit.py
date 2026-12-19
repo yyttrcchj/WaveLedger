@@ -58,6 +58,15 @@ def test_charge_drift_and_upstream_change():
         audit.compare(first, second)
 
 
+@pytest.mark.parametrize('known,expected', [(0,'unknown_connectivity'), (1,'unknown_connectivity'), (2,'ambiguous')])
+def test_unassigned_bcp_precludes_unique_assignment(known, expected):
+    point = dict.fromkeys(audit.BCP, 0.01)
+    point.update(index=1, type='(3,-1)', atom_pair=[1, 2])
+    points = [dict(point,index=i+1) for i in range(known)]
+    points.append(dict(point, index=known+1, atom_pair=None))
+    assert audit.pair_row({'critical_points':points}, [1,2])['status'] == expected
+
+
 def test_match_points_and_track(monkeypatch):
     first = record("aim")
     point = dict.fromkeys(audit.BCP, 0.01)

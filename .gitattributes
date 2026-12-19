@@ -1,7 +1,10 @@
 * text=auto eol=lf
-# The benchmark identifies these files by their exact tested bytes.
+# Preserve the exact tested bytes of executable modules and scientific inputs.
 multiwfn_agent/*.py -text
 benchmark/v2/run_benchmark_v2.py -text
-examples/** -text
 verification/fixtures/** -text
-benchmark/v2/fixtures/** -text
+validation/water/** -text
+validation/*.molden -text
+validation/*.out -text
+validation/*.sha256 -text
+*.chk binary

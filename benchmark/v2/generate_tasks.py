@@ -138,8 +138,8 @@ def main() -> None:
         copy_fixture(name)
     for source, name in [
         (ROOT / "examples/CO.fch", "CO.fch"),
-        (ROOT / "Multiwfn_2026.12.3_bin_Linux_noGUI/examples/phenol.xyz", "phenol.xyz"),
-        (ROOT / "Multiwfn_2026.12.3_bin_Linux_noGUI/examples/anthracene.pdb", "anthracene.pdb"),
+        (ROOT / "Multiwfn_2026.12.11_bin_Linux_noGUI/examples/phenol.xyz", "phenol.xyz"),
+        (ROOT / "Multiwfn_2026.12.11_bin_Linux_noGUI/examples/anthracene.pdb", "anthracene.pdb"),
     ]:
         shutil.copyfile(source, OUT / "fixtures" / name)
 

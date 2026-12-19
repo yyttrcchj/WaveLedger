@@ -1,4 +1,4 @@
-"""Parser regression tests using excerpts from real Multiwfn 2026.12.3 output."""
+"""Parser regression tests using fixed-format excerpts from native output."""
 
 from __future__ import annotations
 

@@ -1,0 +1,53 @@
+{
+  "schema": "waveledger.pyscf-rhf/1",
+  "producer_version": "2.13.1",
+  "method": "RHF",
+  "basis": "aug-cc-pvdz",
+  "converged": true,
+  "energy_Eh": -152.08597108341468,
+  "charge": 0,
+  "multiplicity": 1,
+  "electron_count": 20,
+  "elements": [
+    "O",
+    "H",
+    "H",
+    "O",
+    "H",
+    "H"
+  ],
+  "coordinates_angstrom": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.958,
+      0.0,
+      0.0
+    ],
+    [
+      -0.23986404388415483,
+      0.9274854394822272,
+      0.0
+    ],
+    [
+      2.7,
+      0.0,
+      0.0
+    ],
+    [
+      3.2865041542730027,
+      0.0,
+      0.7574806116466019
+    ],
+    [
+      3.2865041542730027,
+      0.0,
+      -0.7574806116466019
+    ]
+  ],
+  "checkpoint_sha256": "4babf78682fc9b565689ee64dd2cb08ff87b55877a4627d8f2a7a72d680f36eb",
+  "molden_sha256": "0b8820f6071df35d805d638986928618ee975b0ad75c6e30e8178b8d08f16978"
+}

@@ -431,7 +431,7 @@ def _default_multiwfn() -> str:
         return env
     root = Path(__file__).resolve().parent.parent
     for candidate in (
-        root / "Multiwfn_2026.12.3_bin_Linux_noGUI" / "Multiwfn_noGUI",
+        root / "Multiwfn_2026.12.11_bin_Linux_noGUI" / "Multiwfn_noGUI",
         root / "build" / "Multiwfn_noGUI",
     ):
         if candidate.is_file():

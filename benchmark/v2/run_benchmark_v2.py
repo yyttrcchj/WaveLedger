@@ -296,7 +296,7 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=ROOT / "benchmark/v2/results" / datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%SZ"))
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--threads", type=int, default=1)
-    parser.add_argument("--binary", type=Path, default=ROOT / "Multiwfn_2026.12.3_bin_Linux_noGUI/Multiwfn_noGUI")
+    parser.add_argument("--binary", type=Path, default=ROOT / "Multiwfn_2026.12.11_bin_Linux_noGUI/Multiwfn_noGUI")
     args = parser.parse_args()
     if not args.tasks.is_file():
         parser.error("Study tasks unavailable. Supply --tasks or run python validation/check.py demo.")

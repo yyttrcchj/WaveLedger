@@ -36,5 +36,16 @@
     }
   ],
   "replays": 2,
-  "mixed_rejected": true
+  "mixed_rejected": true,
+  "series": {
+    "original": true,
+    "reversed": true,
+    "swapped_rows_rejected": true,
+    "duplicate_rejected": true,
+    "omission_rejected": true,
+    "wrong_upstream_rejected": true,
+    "failed_or_missing_task_rejected": true,
+    "changed_plan_rejected": true,
+    "unconverged_optimization_rejected": true
+  }
 }

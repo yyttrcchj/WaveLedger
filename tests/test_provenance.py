@@ -41,7 +41,7 @@ class ProvenanceTests(unittest.TestCase):
             "settings_sha256": provenance.settings_sha256(self.settings.read_bytes()),
             "input_sha256": provenance.sha256_file(self.input),
             "binary_path": str(self.binary), "binary_sha256": provenance.sha256_file(self.binary),
-            "version": {"version": "2026.12.3"}, "build_fingerprint": "abcdef0123456789",
+            "version": {"version": "2026.12.11"}, "build_fingerprint": "abcdef0123456789",
             "artifacts": [{"path": str(self.stdout), "sha256": provenance.sha256_file(self.stdout), "bytes": self.stdout.stat().st_size, "kind": "stdout"}],
             "warnings": ["example warning"],
         }
@@ -69,7 +69,7 @@ class ProvenanceTests(unittest.TestCase):
         manifest = self.manifest()
         self.assertEqual(manifest["schema_version"], "1.0")
         self.assertTrue(manifest["created_utc"].endswith("Z"))
-        self.assertEqual(manifest["software"]["multiwfn_version"], "2026.12.3")
+        self.assertEqual(manifest["software"]["multiwfn_version"], "2026.12.11")
         self.assertEqual(manifest["software"]["binary_sha256"], provenance.sha256_file(self.binary))
         self.assertEqual(manifest["input"]["sha256"], provenance.sha256_file(self.input))
         self.assertEqual(manifest["task"]["units"]["grid_spacing_bohr"], "bohr")
@@ -189,7 +189,7 @@ class AnalysisRegistryTests(unittest.TestCase):
             "settings": {"isilent": 1, "nthreads": 1},
             "settings_sha256": provenance.settings_sha256(self.settings.read_bytes()),
             "input_sha256": provenance.sha256_file(self.input),
-            "version": {"version": "2026.12.3"},
+            "version": {"version": "2026.12.11"},
             "build_fingerprint": "abcdef0123456789",
             "artifacts": [{
                 "path": str(self.settings),

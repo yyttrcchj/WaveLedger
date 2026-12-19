@@ -1,7 +1,7 @@
 """Tests for the Multiwfn ALIE surface-extrema driver (multiwfn_agent.alie).
 
 The end-to-end tests drive a fake Multiwfn executable that reproduces the exact
-prompt/state sequence of Multiwfn 2026.12.3's surface module (main 12 -> surface
+prompt/state sequence of Multiwfn 2026.12.11's surface module (main 12 -> surface
 definition 1 -> isovalue -> mapped function 2 -> ALIE 2 -> grid spacing 3 ->
 start 0 -> post-processing 1/15/-1) and refuses any unexpected answer.  They
 therefore test the recipe and the parser, not a numerical result.
@@ -59,7 +59,7 @@ def surface_menu():
     print("2 Select mapped function, current: Average local ionization energy (ALIE)", flush=True)
     print(" 3 Spacing of grid points for generating molecular surface:  0.200000", flush=True)
 
-print("Version 2026.12.3", flush=True)
+print("Version 2026.12.11", flush=True)
 ask("12", "Main function menu")
 surface_menu()
 ask("1", "Select the way to define surface, current: Electron density, iso: 0.00100")
@@ -219,7 +219,7 @@ def test_analyze_alie_end_to_end(fake_multiwfn, tmp_path):
     )
     assert result["status"] == "success", result.get("warnings")
     assert result["exit_code"] == 0
-    assert result["version"] == "2026.12.3"
+    assert result["version"] == "2026.12.11"
     assert result["transcript"]["responses_sent"] == len(result["transcript"]["responses"])
     assert result["transcript"]["success_markers_verified"] is True
     assert result["parameters"]["rho"] == 0.001

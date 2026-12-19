@@ -26,6 +26,9 @@ def pair_row(summary, pair):
         raise ValueError("two distinct 1-based indices required")
     rows = [r for r in summary["critical_points"] if r["type"]=="(3,-1)"
             and sorted(r.get("atom_pair") or []) == pair]
+    if len(rows) <= 1 and any(r['type']=='(3,-1)' and len(r.get('atom_pair') or []) != 2
+                              for r in summary['critical_points']):
+        return {"status":"unknown_connectivity"}
     if len(rows)!=1:
         return {"status":"absent" if not rows else "ambiguous","matches":len(rows)}
     r = rows[0]

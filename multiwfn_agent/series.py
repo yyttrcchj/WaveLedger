@@ -1,4 +1,4 @@
-"""Verify an angular series against an independent plan of trusted inputs."""
+"""Verify an angle or distance series against an independent plan of trusted inputs."""
 from collections import defaultdict
 import json
 import math
@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .audit import CHARGES, charge_panel, evidence_hashes, pair_row, read
 from .guardrails import inspect_wavefunction
+from .provenance import sha256_file
 
 
 def indices(values, n, size=None):
@@ -27,6 +28,16 @@ def geometry(plan, row, metadata):
     if len(flat) != n * 3 or not all(map(math.isfinite, flat)):
         raise ValueError("invalid coordinates")
     xyz = [[scale * v for v in flat[3*i:3*i+3]] for i in order]
+    if ('angle' in plan) == ('distance' in plan):
+        raise ValueError('specify one angle in degrees or one distance in angstrom')
+    if not all(type(v) in (int, float) and math.isfinite(v) for v in (row['target'], plan['tolerance'])) or plan['tolerance'] < 0:
+        raise ValueError('expected finite coordinate target and nonnegative tolerance')
+    if 'distance' in plan:
+        a,b = [xyz[i] for i in indices(plan['distance'],n,2)]
+        value = math.dist(a,b)
+        if row['target'] <= 0 or abs(value-row['target']) > plan['tolerance']:
+            raise ValueError(f'distance {value:.8f} outside target tolerance (angstrom)')
+        return value, xyz
     a, b, c = [xyz[i] for i in indices(plan["angle"], n, 3)]
     norm = math.dist(a, b) * math.dist(b, c)
     if not norm:
@@ -63,9 +74,20 @@ def check_row(plan, row, paths):
     links = aim["upstream_files"]
     md = inspect_wavefunction(aim["input"]["path"], upstream_log=links["upstream_log"]["path"],
                               conversion=links["conversion"]["path"])
-    if (not md["ok"] or md.get("geometry_binding", {}).get("status") != "pass"
+    if (not md["ok"] or md.get('upstream_mismatch') or md.get('upstream_conflict') or md.get("geometry_binding", {}).get("status") != "pass"
             or md.get("conversion", {}).get("status") != "verified"):
         raise ValueError("unverified geometry or conversion")
+    upstream = md.get("upstream_log") or {}
+    if upstream.get('format') not in {'orca', 'gaussian', 'pyscf'} or not upstream.get('termination_verified'):
+        raise ValueError('unverified upstream calculation or termination')
+    if 'upstream_model' in row:
+        model = row['upstream_model']
+        if (not isinstance(model, dict) or not model or set(model) - {'format', 'method', 'basis'}
+                or any(not isinstance(v, str) or not v or upstream.get(k) != v for k, v in model.items())):
+            raise ValueError('upstream electronic-structure model differs from the plan')
+    if (upstream.get("format") == "orca" and upstream.get("job_type") in ("opt", "ts-opt")
+            and (upstream.get("optimization_converged") is not True or not upstream.get("termination_verified"))):
+        raise ValueError("upstream optimization has no verified convergence marker")
     if any(m["input"]["metadata"]["elements"] != md["elements"] for m in tasks):
         raise ValueError("inconsistent input elements")
     angle, xyz = geometry(plan, row, md)
@@ -73,24 +95,23 @@ def check_row(plan, row, paths):
     fragment = [order[i] for i in indices(plan["fragment"], len(order))]
     panel = charge_panel([by_method[k] for k in sorted(CHARGES)], fragment)
     summary = aim["result"]["summary"]
-    unresolved = any(p["type"] == "(3,-1)" and len(p.get("atom_pair") or []) != 2
-                     for p in summary["critical_points"])
     pairs = []
     for pair in plan["pairs"]:
         i, j = indices(pair, len(order), 2)
         data = pair_row(summary, [order[i], order[j]])
-        if unresolved and data["status"] != "ambiguous":
-            data = {"status": "unknown_connectivity"}
         pairs.append(dict(data, labels=pair, distance_angstrom=math.dist(xyz[i], xyz[j])))
     ok = all(p["status"] == "matched" for p in pairs)
-    return dict(status="matched" if ok else "unresolved", angle_deg=angle,
-                pairs=pairs, fragment=panel, target=row["target"])
+    field = 'distance_angstrom' if 'distance' in plan else 'angle_deg'
+    return dict(status="matched" if ok else "unresolved", pairs=pairs, fragment=panel,
+                target=row["target"], **{field:angle})
 
 
 def series(plan, records, base=Path(".")):
     """Reassemble by ID. A duplicate invalidates that slot, even if the files agree."""
     rows = plan["rows"]
-    if (not rows or not plan["pairs"] or not 0 <= plan["tolerance"] <= 180
+    if (not rows or not plan["pairs"] or ('angle' in plan) == ('distance' in plan)
+            or type(plan['tolerance']) not in (int,float) or not math.isfinite(plan['tolerance']) or plan['tolerance'] < 0
+            or ('angle' in plan and plan['tolerance'] > 180)
             or sorted(plan["methods"]) != sorted(CHARGES | {"aim"})):
         raise ValueError("invalid series specification")
     ids = [r["id"] for r in rows]
@@ -99,6 +120,11 @@ def series(plan, records, base=Path(".")):
         raise ValueError("duplicate plan ID or input")
     grouped = defaultdict(list)
     for record in records:
+        if (not isinstance(record, dict) or not isinstance(record.get("id"), str)
+                or not isinstance(record.get("manifests"), list)
+                or not record["manifests"]
+                or any(not isinstance(path, str) or not path for path in record["manifests"])):
+            raise ValueError("each record requires a string ID and nonempty manifest path list")
         grouped[record["id"]].append(record["manifests"])
     output = []
     for row in rows:
@@ -121,4 +147,13 @@ def from_files(plan, records):
         obj = json.loads(Path(path).read_text(encoding="utf8"))
         json.dumps(obj, allow_nan=False)
         return obj
-    return series(load(plan), load(records), Path(records).resolve().parent)
+    spec = load(plan)
+    expected = load(records)
+    if not isinstance(expected, dict) or expected.get("plan_sha256") != sha256_file(plan):
+        raise ValueError("records do not identify the SHA-256 of this exact plan")
+    rows = expected.get("records")
+    if not isinstance(rows, list):
+        raise ValueError("records must be a list")
+    result = series(spec, rows, Path(records).resolve().parent)
+    result["plan_sha256"] = expected["plan_sha256"]
+    return result

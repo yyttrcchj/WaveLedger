@@ -20,7 +20,7 @@ PARAMETER_SCHEMA = {
     "cm5": {"atom_density_mode":"1","export_chg":"boolean"},
     "hirshfeld": {"atom_density_mode":"1","export_chg":"boolean"},
     "adch": {"atom_density_mode": "1|2", "export_chg": "boolean"},
-    "aim": {"atom_pairs": "list of distinct 1-based integer pairs", "target": "one 1-based atom pair", "bond_target": "alias for target", "bond_specific": "boolean", "reporting": "all|bond-specific", "search_nuclei": "boolean", "search_mode": "atomic_pairs|nuclear_positions|both"},
+    "aim": {"atom_pairs": "targeted searches unsupported; omit", "target": "one 1-based atom pair for reporting", "bond_target": "alias for target", "bond_specific": "boolean", "reporting": "all|bond-specific", "search_nuclei": "true or omitted", "search_mode": "atomic_pairs|pairs|all|full|nuclei|nuclear"},
     "esp": {"grid_spacing_bohr": "bohr", "surface_isovalue": "electron_density_au", "export_surface": "boolean", "export_pqr": "boolean"},
 }
 COMMON_PARAMETERS = {"timeout": "seconds", "threads": "count", "claim_use": "quantitative|screening", "allow_approximate": "boolean", "orbital_index": "1-based integer", "state_index": "integer", "spin_treatment": "string"}
@@ -748,6 +748,10 @@ def _parse_orca_log(text: str) -> dict[str, Any]:
     if info.get("job_type") in ("opt", "ts-opt") and re.search(r"THE OPTIMIZATION DID NOT CONVERGE|OPTIMIZATION HAS NOT CONVERGED", text, re.I):
         info["optimization_converged"] = False
         warnings.append("ORCA optimization did not converge despite normal process termination")
+    elif info.get("job_type") in ("opt", "ts-opt") and re.search(r"THE OPTIMIZATION HAS CONVERGED", text, re.I):
+        info["optimization_converged"] = True
+    elif info.get("job_type") in ("opt", "ts-opt") and info.get("termination_verified"):
+        warnings.append("ORCA log reports normal termination but no explicit optimization convergence marker")
     if info.get("method_class") == "semiempirical":
         warnings.append("upstream log declares a semiempirical method: screening-only, never quantitative")
     info["warnings"] = warnings
@@ -1022,13 +1026,17 @@ def _check_conversion(
     if record["source_binaries"]:
         record["status"] = "verified"
         record["source_check"] = "record_only"
+        checked_sources = 0
         for source in record["source_binaries"]:
             local = candidate.parent / Path(source["name"]).name
             if local.is_file() and not local.is_symlink():
                 if sha256_file(local) != source["sha256"]:
                     record.update(status="mismatch", source_check="mismatch", reason="source binary digest differs")
                     break
-                record["source_check"] = "matched_local_source"
+                checked_sources += 1
+        if record['status'] == 'verified' and checked_sources:
+            record['source_check'] = ('matched_local_source' if checked_sources == len(record['source_binaries'])
+                                      else 'partially_matched_local_sources')
     else:
         record["status"] = "partial"
         record["reason"] = "wavefunction hash matches but no source wavefunction hash (.gbw/.chk) is recorded"
@@ -1036,6 +1044,32 @@ def _check_conversion(
 
 
 def _parse_upstream_log(text: str) -> tuple[dict[str, Any], list[str]]:
+    if text.lstrip().startswith('{'):
+        try:
+            obj = json.loads(text)
+            if not isinstance(obj, dict) or obj.get('schema') != 'waveledger.pyscf-rhf/1':
+                raise ValueError('unrecognized producer schema')
+            elements, xyz = obj['elements'], obj['coordinates_angstrom']
+            if (not isinstance(elements,list) or not elements or any(s not in _ELEMENT_Z for s in elements)
+                or not isinstance(xyz,list) or len(xyz)!=len(elements) or any(not isinstance(r,list) or len(r)!=3 or
+                  any(type(v) not in (float,int) or not math.isfinite(v) for v in r) for r in xyz)
+                or obj['method']!='RHF' or type(obj['multiplicity']) is not int or obj['multiplicity']!=1 or type(obj['charge']) is not int
+                or type(obj['electron_count']) is not int or obj['electron_count']<=0 or obj['electron_count']%2
+                or sum(_ELEMENT_Z[s] for s in elements)-obj['charge']!=obj['electron_count']
+                or type(obj['converged']) is not bool or type(obj['energy_Eh']) not in (int,float) or not math.isfinite(obj['energy_Eh'])
+                or not isinstance(obj['basis'],str) or not obj['basis'].strip()
+                or not isinstance(obj['producer_version'],str) or not obj['producer_version'].strip()
+                or any(not re.fullmatch('[0-9a-f]{64}',obj[k]) for k in ('checkpoint_sha256','molden_sha256'))):
+                raise ValueError('invalid closed-shell all-electron RHF evidence')
+            record = dict(format='pyscf', job_type='sp', method='RHF', method_class='hartree-fock', basis=obj['basis'], charge=obj['charge'],
+                          electron_count=obj['electron_count'], energy_Eh=obj['energy_Eh'],
+                          multiplicity=1, atom_count=len(elements), termination_verified=obj['converged'],
+                          producer_version=obj['producer_version'], checkpoint_sha256=obj['checkpoint_sha256'],
+                          molden_sha256=obj['molden_sha256'], final_geometry=dict(elements=elements,
+                          coordinates=[v for r in xyz for v in r], source='PySCF producer coordinates (angstrom)'))
+            return record, [] if obj['converged'] else ['PySCF SCF did not converge']
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            return {'format':None, 'invalid_producer': True}, [f'invalid upstream producer record: {exc}']
     format_name = _detect_log_format(text)
     if format_name is None:
         return {"format": None}, ["upstream log is not a recognized ORCA or Gaussian output; provenance not inferred"]
@@ -1086,6 +1120,8 @@ def _apply_upstream_log(
     issues = list(md.get("parse_warnings") or [])
     issues.extend(warnings)
     if not record.get("format"):
+        if record.get('invalid_producer'):
+            md['upstream_mismatch'] = True
         md["parse_warnings"] = list(dict.fromkeys(issues))
         return
     atoms = record.get("atom_count")
@@ -1119,6 +1155,17 @@ def _apply_upstream_log(
             f"({binding.get('reason') or binding.get('mode')}); the log may describe a different calculation"
         )
     conversion_record = _check_conversion(path, md, conversion)
+    if record.get('format') == 'pyscf':
+        checked = conversion_record or {}
+        sources = checked.get('source_binaries', [])
+        if (not verified or checked.get('status') != 'verified' or checked.get('source_check') != 'matched_local_source' or len(sources)!=1
+                or not sources[0]['name'].lower().endswith('.chk') or path.name not in checked.get('matched_names', [])
+                or md.get('electron_count') != record['electron_count']
+                or sources[0]['sha256'] != record['checkpoint_sha256']
+                or checked.get('wavefunction_sha256') != record['molden_sha256']):
+            md['upstream_mismatch'] = True
+            issues.append('PySCF evidence requires converged SCF and matching local checkpoint and Molden digests')
+            verified = False
     if conversion_record is not None:
         md["conversion"] = conversion_record
     binding_ok = binding.get("status") == "pass"
@@ -1594,7 +1641,8 @@ def validate_input(
             errors.append("search_mode must be all/full/atomic_pairs/pairs or nuclei/nuclear")
             codes.append("INVALID_PARAMETER")
         if params.get("search_nuclei") is False:
-            warnings.append("search_nuclei=false requests nuclear-only CP search in v1; all-CP mode is not used")
+            errors.append("search_nuclei=false is unsupported for endpoint assignment")
+            codes.append("UNSUPPORTED_PARAMETER_VALUE")
         pairs = _normalize_pairs(params.get("atom_pairs"))
         if params.get("atom_pairs") is not None and pairs is None:
             errors.append("atom_pairs must be a list of distinct pairs of 1-based integer indices")

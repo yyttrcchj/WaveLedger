@@ -1,4 +1,4 @@
-"""Isolated, prompt-driven execution of Multiwfn 2026.12.3.
+"""Isolated, prompt-driven execution of Multiwfn 2026.12.11.
 
 The runner deliberately does not pipe a pre-built answer script into Multiwfn.
 Every response is sent only after its matching prompt/state has been observed.
@@ -33,6 +33,8 @@ _ADCH_SUMMARY = "Atomic dipole moment corrected (ADC) charges"
 _TOPOLOGY = "Topology analysis"
 _CP_SUMMARY = "Summary of found CPs"
 _CPPROP_DONE = "Done! The results have been outputted to"
+_CP_FILE_DONE = _CPPROP_DONE + " CPprop.txt"
+_AFTER_SURVEY = "<select paths from exported CP types>"
 _SURFACE_MENU = "Quantitative Molecular Surface Analysis"
 _SURFACE_POST = "Post-processing menu"
 _SURFACE_FINISHED = "Surface analysis finished!"
@@ -66,7 +68,7 @@ def resolve_binary(binary: str | None = None) -> Path:
     # Vendor binary is the numerical reference until compiled equivalence is
     # established; an explicitly requested build still works via binary=.
     candidates = (
-        root / "Multiwfn_2026.12.3_bin_Linux_noGUI" / "Multiwfn_noGUI",
+        root / "Multiwfn_2026.12.11_bin_Linux_noGUI" / "Multiwfn_noGUI",
         root / "build" / "Multiwfn_noGUI",
     )
     for candidate in candidates:
@@ -151,33 +153,22 @@ def _plan(analysis: str, parameters: dict[str, Any]) -> list[tuple[str, str]]:
             (_MAIN, "q"),
         ]
     elif analysis == "aim":
-        unknown = set(parameters) - {"search_mode", "atom_pairs"} - report_keys
+        unknown = set(parameters) - {"search_mode", "atom_pairs", "search_nuclei"} - report_keys
         if unknown:
             raise ValueError(f"unknown AIM parameters: {', '.join(sorted(unknown))}")
         mode = parameters.get("search_mode", "atomic_pairs")
-        modes = {"all": "3", "atomic_pairs": "3", "pairs": "3", "nuclear": "2", "nuclei": "2", "3": "3", "2": "2"}
+        modes = {"all": "3", "full": "3", "atomic_pairs": "3", "pairs": "3", "nuclear": "2", "nuclei": "2", "3": "3", "2": "2"}
         if mode not in modes:
             raise ValueError("search_mode must be 'all', 'atomic_pairs'/'pairs', or 'nuclear'/'nuclei'")
         if parameters.get("atom_pairs"):
             raise ValueError("UNSUPPORTED_PARAMETER_VALUE: targeted atom_pairs search is not implemented; use search_mode='all'")
-        if parameters.get("search_nuclei") is False and modes[mode] == "3":
-            mode = "nuclear"
-        plan = [
-            (_MAIN, "2"),
-            (_TOPOLOGY, "-11"),
-            ("Electron density", "1"),
-            (_TOPOLOGY, modes[mode]),
-            ("Totally find", "2" if mode != "nuclear" else "7"),
-            ("Totally find", "8" if mode != "nuclear" else "-10"),
-        ]
-        if mode != "nuclear":
-            plan.extend([
-                ("Totally found", "7"),
-                ("Input the index of the CP", "-1"),
-                (_CPPROP_DONE, "-4"),
-                ("Modify or export CPs", "4"),
-                ("CPs.txt", "0"),
-            ])
+        if parameters.get("search_nuclei", True) is not True:
+            raise ValueError('search_nuclei=false is unsupported for endpoint assignment')
+        plan = [(_MAIN, "2"), (_TOPOLOGY, "-11"), ("Electron density", "1"), (_TOPOLOGY, modes[mode])]
+        if modes[mode] == "3":
+            plan.append(("new critical points", "2"))
+        plan.extend([("new critical points", "7"), ("Input the index of the CP", "-1"),
+                     (_CP_FILE_DONE, _AFTER_SURVEY), ("Modify or export CPs", "4"), ("CPs.txt", "0")])
         plan.extend([(_TOPOLOGY, "-10"), (_MAIN, "q")])
     elif analysis == "esp":
         unknown = set(parameters) - {"surface_isovalue", "grid_spacing_bohr", "export_surface", "export_pqr"} - report_keys
@@ -232,6 +223,25 @@ def _esp_start_plan(isovalue: float, spacing: float, export_surface: bool = True
 
 def _normalise(text: str) -> str:
     return re.sub(r"\s+", " ", _ANSI_RE.sub("", text).replace("\r", ""))
+
+
+def _cp_inventory(path: Path) -> dict[int, int]:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    headers = re.findall(r"(?m)^\s*-+\s*CP\s+(\d+),\s*Type\s*\(3,([+-]?[13])\)\s*-+\s*$", text)
+    points = {int(i): int(k) for i,k in headers}
+    if not points or len(points) != len(headers):
+        raise ValueError('AIM survey or final export has an empty or duplicate critical-point inventory')
+    return points
+
+
+def _survey_steps(path: Path, expected_count: int) -> list[tuple[str, str]]:
+    """Only a complete, nonempty native inventory can justify skipping paths."""
+    points = _cp_inventory(path)
+    if len(points) != expected_count:
+        raise ValueError("AIM survey export disagrees with the native search count")
+    if -1 in points.values():
+        return [(_CP_FILE_DONE, "8"), ("Totally found", "7"), ("Input the index of the CP", "-1"), (_CP_FILE_DONE, "-4")]
+    return [(_CP_FILE_DONE, "-4")]
 
 
 def _adch_finite(text: str) -> bool:
@@ -406,6 +416,29 @@ def execute(
         last_output_at = time.monotonic()
         deadline = started + timeout
         stderr_fd = proc.stderr.fileno()
+        def advance(normalised):
+            nonlocal plan_index, last_response, search_from, last_output_at
+            if plan_index >= len(plan):
+                return
+            marker, response = plan[plan_index]
+            position = normalised.find(_normalise(marker), search_from)
+            if position < 0:
+                return
+            if analysis == 'aim' and (response == _AFTER_SURVEY or (marker == 'new critical points' and response == '7')):
+                counts = re.findall(r'Totally find (\d+) new critical points', normalised[:position+len(marker)])
+                if not counts or sum(map(int, counts)) == 0:
+                    raise ValueError('AIM search returned no critical-point inventory; no pair can be assessed')
+                if response == _AFTER_SURVEY:
+                    survey = workdir / 'CPprop.txt'
+                    steps = _survey_steps(survey, sum(map(int, counts)))
+                    shutil.copyfile(survey, workdir / 'survey-CPprop.txt')
+                    plan[plan_index:plan_index+1] = steps
+                    marker, response = steps[0]
+            os.write(master, (response + "\n").encode("ascii"))
+            plan_index += 1
+            last_response = response
+            search_from = position + len(_normalise(marker))
+            last_output_at = time.monotonic()
         # Keep logs inspectable even if the watchdog fires.
         with (workdir / "stdout.txt").open("wb") as live_stdout, (workdir / "stderr.txt").open("wb") as live_stderr:
           while True:
@@ -443,30 +476,15 @@ def execute(
                 # reached its read statement; do not type into a half-printed
                 # table, which native terminal line handling can discard.
                 if plan_index < len(plan) and time.monotonic() - last_output_at >= 0.08:
-                    marker, response = plan[plan_index]
-                    position = _normalise(stdout_bytes.decode("utf-8", errors="replace")).find(_normalise(marker), search_from)
-                    if position >= 0:
-                        os.write(master, (response + "\n").encode("ascii"))
-                        plan_index += 1
-                        last_response = response
-                        search_from = position + len(_normalise(marker))
-                        last_output_at = time.monotonic()
+                    advance(_normalise(stdout_bytes.decode("utf-8", errors="replace")))
                 continue
             text = stdout_bytes.decode("utf-8", errors="replace")
             banner = _VERSION_RE.search(text)
-            if banner and banner.group(1) not in ("2026.12.3","2026.12.11"):
-                raise RuntimeError(f"unsupported Multiwfn version {banner.group(1)}; expected 2026.12.3 or 2026.12.11")
+            if banner and banner.group(1) != "2026.12.11":
+                raise RuntimeError(f"unsupported Multiwfn version {banner.group(1)}; expected 2026.12.11")
             normalised = _normalise(text)
             if plan_index < len(plan):
-                marker, response = plan[plan_index]
-                position = normalised.find(_normalise(marker), search_from)
-                if position >= 0:
-                    os.write(master, (response + "\n").encode("ascii"))
-                    plan_index += 1
-                    last_response = response
-                    # Advance past this marker; subsequent responses must not
-                    # match the same stale menu printout.
-                    search_from = position + len(_normalise(marker))
+                advance(normalised)
             # Continue draining until normal process exit after the final 'q'.
         if timed_out:
             status = "timeout"
@@ -487,7 +505,10 @@ def execute(
                     or (not parameters.get("export_surface", True) and not parameters.get("export_pqr", True))
                 ),
             }[analysis]
-            if exit_code == 0 and analysis_ok and plan_index == len(plan):
+            banner_ok = bool(re.search(r'\bVersion\s+2026\.12\.11\b', text, re.I))
+            if exit_code == 0 and analysis_ok and plan_index == len(plan) and banner_ok:
+                if analysis == 'aim' and _cp_inventory(workdir/'CPprop.txt') != _cp_inventory(workdir/'survey-CPprop.txt'):
+                    raise ValueError('final native CP indices or types differ from the original survey')
                 status = "success"
                 success = True
             else:

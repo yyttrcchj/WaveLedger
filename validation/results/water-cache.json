@@ -1,0 +1,184 @@
+{
+  "native": "2026.12.11",
+  "binary_sha256": "d2647db4cc1339f622dde11e2c72428f81a1a41101eb48b794cf15777db9ea28",
+  "reference": {
+    "cc-pvdz-27": [
+      -0.68912262,
+      0.20101362,
+      0.35183604,
+      -0.49681384,
+      0.3165434,
+      0.3165434
+    ],
+    "cc-pvdz-35": [
+      -0.71689049,
+      0.32613598,
+      0.36060249,
+      -0.69225094,
+      0.36120148,
+      0.36120148
+    ]
+  },
+  "rows": [
+    {
+      "order": 0,
+      "stage": 0,
+      "case": "cc-pvdz-27",
+      "mode": "shared",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 0,
+      "stage": 0,
+      "case": "cc-pvdz-27",
+      "mode": "nocache",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 0,
+      "stage": 0,
+      "case": "cc-pvdz-27",
+      "mode": "isolated",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 0,
+      "stage": 0,
+      "case": "cc-pvdz-27",
+      "mode": "waveledger",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 0,
+      "stage": 1,
+      "case": "cc-pvdz-35",
+      "mode": "shared",
+      "jobs": 0,
+      "current": false,
+      "correct": false,
+      "max_abs_error_e": 0.19543709999999997
+    },
+    {
+      "order": 0,
+      "stage": 1,
+      "case": "cc-pvdz-35",
+      "mode": "nocache",
+      "jobs": 1,
+      "current": false,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 0,
+      "stage": 1,
+      "case": "cc-pvdz-35",
+      "mode": "isolated",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 0,
+      "stage": 1,
+      "case": "cc-pvdz-35",
+      "mode": "waveledger",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 1,
+      "stage": 0,
+      "case": "cc-pvdz-35",
+      "mode": "shared",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 1,
+      "stage": 0,
+      "case": "cc-pvdz-35",
+      "mode": "nocache",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 1,
+      "stage": 0,
+      "case": "cc-pvdz-35",
+      "mode": "isolated",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 1,
+      "stage": 0,
+      "case": "cc-pvdz-35",
+      "mode": "waveledger",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 1,
+      "stage": 1,
+      "case": "cc-pvdz-27",
+      "mode": "shared",
+      "jobs": 0,
+      "current": false,
+      "correct": false,
+      "max_abs_error_e": 0.19543709999999997
+    },
+    {
+      "order": 1,
+      "stage": 1,
+      "case": "cc-pvdz-27",
+      "mode": "nocache",
+      "jobs": 1,
+      "current": false,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 1,
+      "stage": 1,
+      "case": "cc-pvdz-27",
+      "mode": "isolated",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    },
+    {
+      "order": 1,
+      "stage": 1,
+      "case": "cc-pvdz-27",
+      "mode": "waveledger",
+      "jobs": 1,
+      "current": true,
+      "correct": true,
+      "max_abs_error_e": 0.0
+    }
+  ]
+}

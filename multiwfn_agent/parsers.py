@@ -1,4 +1,4 @@
-"""Defensive parsers for Multiwfn 2026.12.3 text and native result files.
+"""Defensive parsers for Multiwfn 2026.12.11 text and native result files.
 
 Public API is deliberately small and stdlib-only::
 

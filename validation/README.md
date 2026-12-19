@@ -1,22 +1,36 @@
-# WaveLedger validation data, version 0.2.0
+# Public test inputs and expected results
 
-WaveLedger contributors, 2026. These materials are included in the software archive and covered by its MIT license. Cite the versioned software record and identify the validation directory. Files are UTF-8. All tests here use one native thread per process on Linux.
+The examples use Multiwfn 2026.12.11 Linux noGUI. Run `python validation/reproduce.py NEW_DIRECTORY` from an installed source distribution with `MULTIWFN_BINARY` set as in the [installation guide](../README.md). Each suite retains raw files and writes a report. The master `summary.json` records the binary digest, platform, Python version, elapsed times and output sizes. Output directories must be new. Paths inside locally generated manifests identify files on that machine.
 
-## Reproducible analytic test
+| Suite | Scientific or software question | Reference |
+|---|---|---|
+| `gaussian` | Are two analytic midpoints and final charges recovered? Does the series reject exchanged rows? | `expected.json`, `observed-11.json`, independent `reference_series.py` |
+| `h3-stdin` | Do direct native menu inputs produce the same nine decisions as the series reader? | Supplied synthetic H₃ data, net charge +1 e |
+| `ordinal` | Does the same local CP number still denote atoms 3–4 after the separation changes and the model is rotated? | `results/ordinal.json`, analytic isolated-pair density |
+| `curvature-stdin` | Does the native export show the predicted midpoint type for each of four separations? | `results/curvature-stdin.json` |
+| `curvature-pty` | Can the production runner finish when the survey contains no bond critical point? | `results/curvature-pty.json` |
+| `water-field` | Do native positions, densities, Laplacians, curvatures and endpoint labels match an independent atomic-orbital implementation? | `water/reference.json`, `results/water-field.json` |
+| `water-series` | Does the planned hydrogen bond survive a real atom reordering and do the fragment charges agree? | `results/water-series.json`, nine structures and seven controls |
 
-Install WaveLedger 0.2.0 and set MULTIWFN_BINARY to a local Multiwfn noGUI executable. From the source root run `python validation/check.py demo`. From the separate data archive run `python check.py demo`. The command returns zero only when all checks pass. The two files model16.molden and model20.molden were generated with generate.py. Running the generator replaces those inputs in place. No electronic-structure program was used to construct them.
+## Wavefunctions
 
-Each H centre has one normalized primitive (exponent 1 in atomic units) on the z axis at ±R/2 for R = 1.6 or 2.0 bohr. The occupied symmetric combination has coefficient c = [2(1 + S)]^(-1/2) on each centre with S = exp(−R²/2). The antisymmetric combination is empty. The orbital energies are placeholders. This is an analytic density test. It has no self-consistent energy or method assignment.
+`generate.py` generates the symmetric two-centre models and synthetic angle fixtures. For two normalized primitive Gaussians of exponent one at ±R/2 bohr, S = exp(−R²/2), c = [2(1 + S)]⁻¹ᐟ², and midpoint ρ = 8c²(2/π)³ᐟ² S. Its transverse Hessian eigenvalues are −4ρ and the axial value is (2R² − 4)ρ. The synthetic upstream logs exercise file handling. These prescribed densities carry no self-consistent energies. `ordinal_control.py` supplies the four-centre densities and the rigid-rotation control.
 
-At the midpoint, ρ = 8c²(2/π)^(3/2) S and ∇²ρ = (2R² − 12)ρ in atomic units. Symmetry and charge neutrality give zero normalized charge on each H. expected.json contains analytic values and input hashes. observed-3.json and observed-11.json contain selected CLI outputs from the 0.2.0 wheel with Multiwfn 2026.12.3 and 2026.12.11. The driver checks a unique (3,−1) critical point on atoms 1 and 2 within 10⁻⁴ bohr of the origin. Absolute tolerances are 10⁻⁷ for density, 10⁻⁶ for its Laplacian and 10⁻⁷ e for each final charge. The driver also checks two numerical replays, charge panels and rejection of deliberately mixed inputs. The two observed files agree byte for byte.
+`water/` contains nine self-consistent closed-shell water dimers. Each monomer has O–H = 0.958 Å and H–O–H = 104.5°. Four O···O separations (2.7, 2.9, 3.2 and 3.5 Å) are calculated with cc-pVDZ and aug-cc-pVDZ. A separate aug-cc-pVDZ calculation reorders the atoms at 3.2 Å. Each subdirectory includes `water.chk`, `water.molden`, `producer.json` and `conversion.sha256`. The atomic-orbital reference locates the density saddle and integrates both gradient paths with all nuclei eligible as endpoints. The PySCF checkpoint permits inspection of the original orbital coefficients and occupations.
 
-## Study decision tables
+With PySCF 2.13.1, NumPy 2.3.4 and SciPy 1.16.0 on Linux, run the following from the source root in the appropriate Python environment. These optional commands reconstruct the field from the shipped checkpoints and regenerate the electronic structures from the coordinates. Fresh SCF runs can yield different orbital signs, rounding or binary serialization. Compare energies, densities and endpoints within the documented tolerances.
 
-decisions-3.json and decisions-11.json describe the experiments at the revision in each file (0.2.0.dev1). Each native build has the following records.
+```bash
+python validation/water_checkpoint.py validation/water checkpoint-check
+python validation/water_reference.py regenerated-water
+# Use the environment with the installed WaveLedger CLI for this next command.
+python validation/water_native.py regenerated-water regenerated-native
+```
 
-- `decisions` contains 53 task IDs, categories, analyses, expected and observed status, pass flag, execution and silent-error indicators where recorded, and elapsed seconds. Expected rejections, API errors and a forced timeout count as successful tests when their recorded outcomes agree.
-- `sequence` reports acceptance and elapsed seconds for the 12-row control, reversed order, swapped jobs, duplication, omission, swapped logs and invalid atom mapping. The script checks identifiers and file hashes. WaveLedger also checks mapping and geometry. True denotes acceptance of the series.
-- `order` contains 16 ADCH requests with two same-named inputs. Order 0 starts with the linear geometry and order 1 starts with the bent geometry. Stage 0 is the first request. pyMultiwfn 2.1.0 (6e39a7d73b5d59db91afb909b9f271ea0f458dd1) uses a shared cache, disabled cache (nocache) or isolated directories. wl denotes WaveLedger. jobs counts entries in the submitted job list for pyMultiwfn and successful single tasks for WaveLedger. current checks the stored input path and correct compares the final vector with direct native execution. seconds measures wall time and bytes_delta measures net directory growth. These are single observations.
+## Optional comparison with pyMultiwfn
 
-These tables document software behavior. The [study restrictions](https://github.com/yyttrcchj/WaveLedger/blob/v0.2.0/docs/release-scope.md) cover the underlying molecular inputs. Only the analytic test is independently runnable from this directory.
-Run `python validation/summarize.py` from the source root to tabulate the task outcomes, accepted sequence controls and second-request results without installing a native executable.
+Install pyMultiwfn from [revision 6e39a7d](https://github.com/szczypinski-group/pyMultiwfn/tree/6e39a7d73b5d59db91afb909b9f271ea0f458dd1) in an environment with the WaveLedger CLI on PATH. `python validation/cache_control.py same-name-results` submits the 2.7 and 3.5 Å cc-pVDZ files, both named `water.molden`, in both orders. It compares each six-atom ADCH vector with an independent direct-stdin reference and also checks the stored input path. Shared cache, disabled cache and isolated output directories are all tested. The outcome applies to this revision and directory layout.
+
+## Molecular study records
+
+`decisions-11.json` records the 53 expected decisions, seven row-control scenarios and 16 same-basename requests from the separate molecular study. `python validation/summarize.py` tabulates those results without requiring a native executable. Expected rejections, API errors and a forced timeout are distinct from numerical checks. The associated molecular inputs have [separate access terms](../docs/release-scope.md). The Gaussian and PySCF examples above can be redistributed with the software.

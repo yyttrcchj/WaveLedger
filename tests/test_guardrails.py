@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
+
 from multiwfn_agent.guardrails import inspect_wavefunction, validate_input
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -583,3 +585,18 @@ def test_molden_pseudo_ecp_and_orca_unconverged_opt(tmp_path):
     assert parsed.get("has_ecp") is True
     assert parsed.get("optimization_converged") is False
     assert any("did not converge" in w.lower() for w in parsed.get("warnings", []))
+
+
+@pytest.mark.parametrize("marker,expected", [
+    ("THE OPTIMIZATION HAS CONVERGED", True),
+    ("THE OPTIMIZATION DID NOT CONVERGE", False),
+    ("", None),
+])
+def test_orca_optimization_convergence_is_explicit(tmp_path, marker, expected):
+    from multiwfn_agent import guardrails
+    text = ("| 1> ! PBE0 def2-SVP Opt\nTotal Charge Charge .... 0\n"
+            "Multiplicity Mult .... 1\n****ORCA TERMINATED NORMALLY****\n" + marker + "\n")
+    parsed = guardrails._parse_orca_log(text)
+    assert parsed.get("optimization_converged") is expected
+    if expected is None:
+        assert any("no explicit optimization convergence marker" in w for w in parsed["warnings"])

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Build Multiwfn 2026.12.3 noGUI from source with GCC/gfortran.
+# Build Multiwfn 2026.12.11 noGUI from source with GCC/gfortran.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC="${MULTIWFN_SRC:-$ROOT/Multiwfn_2026.12.3_src_Linux}"
+SRC="${MULTIWFN_SRC:-$ROOT/Multiwfn_2026.12.11_src_Linux}"
 BUILD="${MULTIWFN_BUILD:-$ROOT/build}"
 JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN)}"
 FC="${FC:-gfortran}"

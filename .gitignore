@@ -20,10 +20,9 @@ runs/
 *.tmp
 
 # Large upstream archives/binaries are downloaded separately, not vendored here
-Multiwfn_2026.12.3_src_Linux/
-Multiwfn_2026.12.3_bin_Linux_noGUI/
-Multiwfn_2026.12.3_src_Linux.zip
-Multiwfn_2026.12.3_bin_Linux_noGUI.zip
+Multiwfn_*_src_Linux/
+Multiwfn_*_bin_Linux_noGUI/
+Multiwfn_*.zip
 
 # Private/local reference material and generated quota snapshots
 方案/

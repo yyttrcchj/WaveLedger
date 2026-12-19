@@ -1,0 +1,359 @@
+{
+  "method": "restricted Hartree-Fock, fixed nuclei, spherical AOs",
+  "pyscf": "2.13.1",
+  "numpy": "2.3.4",
+  "scipy": "1.16.0",
+  "rows": [
+    {
+      "id": "cc-pvdz-27",
+      "basis": "cc-pvdz",
+      "O_O_angstrom": 2.7,
+      "local_to_canonical": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "target_local_pair": [
+        2,
+        4
+      ],
+      "total_energy_Eh": -152.0598389600953,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.03444086238422038,
+        "xyz_bohr": [
+          2.910477818403815,
+          0.02231520517630357,
+          -6.534404259225589e-16
+        ],
+        "eigenvalues": [
+          -0.05318255860968698,
+          -0.0488820122668672,
+          0.2700249624257718
+        ],
+        "laplacian": 0.1679603915492176,
+        "gradient_norm": 4.5282357910737034e-17,
+        "endpoints": [
+          2,
+          4
+        ]
+      },
+      "molden_sha256": "6e4b4354a7d29acb43d8ce03cdf08bbf993c004b74c48b62df5aa80d97ac0ed0"
+    },
+    {
+      "id": "cc-pvdz-29",
+      "basis": "cc-pvdz",
+      "O_O_angstrom": 2.9,
+      "local_to_canonical": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "target_local_pair": [
+        2,
+        4
+      ],
+      "total_energy_Eh": -152.06197579673167,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.021578010933491355,
+        "xyz_bohr": [
+          3.0802052368583475,
+          0.02607130637441608,
+          4.2915814765925035e-16
+        ],
+        "eigenvalues": [
+          -0.027826095701924892,
+          -0.02553195014459936,
+          0.15127181121181088
+        ],
+        "laplacian": 0.09791376536528662,
+        "gradient_norm": 2.2560802037827017e-17,
+        "endpoints": [
+          2,
+          4
+        ]
+      },
+      "molden_sha256": "7518227fd1a8ce051a30e5d2d5dfdc4488af866d3f54f7b2c16cc1232afcfa5a"
+    },
+    {
+      "id": "cc-pvdz-32",
+      "basis": "cc-pvdz",
+      "O_O_angstrom": 3.2,
+      "local_to_canonical": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "target_local_pair": [
+        2,
+        4
+      ],
+      "total_energy_Eh": -152.06154784519964,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.01112362845640926,
+        "xyz_bohr": [
+          3.338484356978568,
+          0.023772179952509215,
+          -6.348571113114734e-16
+        ],
+        "eigenvalues": [
+          -0.012340282243433528,
+          -0.01145228625153304,
+          0.06708148821092408
+        ],
+        "laplacian": 0.04328891971595751,
+        "gradient_norm": 9.588451273872973e-18,
+        "endpoints": [
+          2,
+          4
+        ]
+      },
+      "molden_sha256": "00849878191670786fa5a2d13ba1ca95e067ae478ce11f7fc2e665998243687e"
+    },
+    {
+      "id": "cc-pvdz-35",
+      "basis": "cc-pvdz",
+      "O_O_angstrom": 3.5,
+      "local_to_canonical": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "target_local_pair": [
+        2,
+        4
+      ],
+      "total_energy_Eh": -152.05998092259475,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.005547297825750325,
+        "xyz_bohr": [
+          3.619297303310871,
+          0.014862347669004574,
+          9.432071966118445e-16
+        ],
+        "eigenvalues": [
+          -0.005849852053783838,
+          -0.0054892688253315855,
+          0.03347303998915752
+        ],
+        "laplacian": 0.0221339191100421,
+        "gradient_norm": 3.0478726643948634e-18,
+        "endpoints": [
+          2,
+          4
+        ]
+      },
+      "molden_sha256": "c6bfea52c2a42b11f1f5866a8993243706067fae482e7aaa258e73403d7e5845"
+    },
+    {
+      "id": "aug-cc-pvdz-27",
+      "basis": "aug-cc-pvdz",
+      "O_O_angstrom": 2.7,
+      "local_to_canonical": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "target_local_pair": [
+        2,
+        4
+      ],
+      "total_energy_Eh": -152.08597108341468,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.03354432531022527,
+        "xyz_bohr": [
+          2.9102255726706026,
+          0.01825159063055414,
+          3.6969885713124237e-16
+        ],
+        "eigenvalues": [
+          -0.052149262398283935,
+          -0.04988120914446541,
+          0.26660302682507786
+        ],
+        "laplacian": 0.1645725552823285,
+        "gradient_norm": 5.358670179743657e-16,
+        "endpoints": [
+          2,
+          4
+        ]
+      },
+      "molden_sha256": "0b8820f6071df35d805d638986928618ee975b0ad75c6e30e8178b8d08f16978"
+    },
+    {
+      "id": "aug-cc-pvdz-29",
+      "basis": "aug-cc-pvdz",
+      "O_O_angstrom": 2.9,
+      "local_to_canonical": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "target_local_pair": [
+        2,
+        4
+      ],
+      "total_energy_Eh": -152.0882993500231,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.020603770633534448,
+        "xyz_bohr": [
+          3.081924096504935,
+          0.027089955659195274,
+          -5.785034634855728e-15
+        ],
+        "eigenvalues": [
+          -0.02602989619868737,
+          -0.024929506202779464,
+          0.1454387969811599
+        ],
+        "laplacian": 0.09447939457969308,
+        "gradient_norm": 1.026266854606786e-16,
+        "endpoints": [
+          2,
+          4
+        ]
+      },
+      "molden_sha256": "c4bd1f0b07372c857b7776c83de487bea9236e602d269f238a3d4b2c6ce4e69e"
+    },
+    {
+      "id": "aug-cc-pvdz-32",
+      "basis": "aug-cc-pvdz",
+      "O_O_angstrom": 3.2,
+      "local_to_canonical": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "target_local_pair": [
+        2,
+        4
+      ],
+      "total_energy_Eh": -152.0884594614584,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.010470373189851409,
+        "xyz_bohr": [
+          3.3439056807439624,
+          0.03921629877138615,
+          -4.682465225669258e-15
+        ],
+        "eigenvalues": [
+          -0.01086735498862935,
+          -0.010441225527281044,
+          0.06175395844999865
+        ],
+        "laplacian": 0.040445377934088256,
+        "gradient_norm": 4.674775545722011e-18,
+        "endpoints": [
+          2,
+          4
+        ]
+      },
+      "molden_sha256": "97a3f80753976c5887ac474252971ae88f37c1319ff2314552f44fcd9e4808ed"
+    },
+    {
+      "id": "aug-cc-pvdz-35",
+      "basis": "aug-cc-pvdz",
+      "O_O_angstrom": 3.5,
+      "local_to_canonical": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "target_local_pair": [
+        2,
+        4
+      ],
+      "total_energy_Eh": -152.08747868039924,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.005352888882008044,
+        "xyz_bohr": [
+          3.624675170345164,
+          0.045509226059052076,
+          8.138075808394695e-15
+        ],
+        "eigenvalues": [
+          -0.005126629455644298,
+          -0.0049332540351194176,
+          0.030231695863733053
+        ],
+        "laplacian": 0.020171812372969337,
+        "gradient_norm": 1.1950665773016045e-18,
+        "endpoints": [
+          2,
+          4
+        ]
+      },
+      "molden_sha256": "1cb6011a3bdebc66df2903b72e726c2beddadebf792064a505b5885d1f872550"
+    },
+    {
+      "id": "aug-cc-pvdz-32-permuted",
+      "basis": "aug-cc-pvdz",
+      "O_O_angstrom": 3.2,
+      "local_to_canonical": [
+        4,
+        6,
+        5,
+        1,
+        3,
+        2
+      ],
+      "target_local_pair": [
+        1,
+        6
+      ],
+      "total_energy_Eh": -152.0884594614581,
+      "electron_count": 20,
+      "reference": {
+        "rho": 0.010470373189850318,
+        "xyz_bohr": [
+          3.343905680743895,
+          0.039216298771413784,
+          -9.874904819626956e-15
+        ],
+        "eigenvalues": [
+          -0.01086735498862666,
+          -0.010441225527278674,
+          0.06175395844999377
+        ],
+        "laplacian": 0.040445377934088436,
+        "gradient_norm": 4.761389908918028e-18,
+        "endpoints": [
+          1,
+          6
+        ]
+      },
+      "molden_sha256": "e6380a2efd7a04d727462c96e23c87c23590b596e7ae2ef7557cf780a636871b"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ from multiwfn_agent import runner
 
 FAKE_DRIVER = r'''#!/usr/bin/env python3
 import os, sys, time
-print("Version 2026.12.3")
+print("Version 2026.12.11")
 print("ENV", os.environ.get("OMP_NUM_THREADS"), os.environ.get("OMP_STACKSIZE"))
 print("Main function menu")
 answer = input()
@@ -63,7 +63,7 @@ def test_success_is_prompt_gated_and_has_evidence(fake_multiwfn, tmp_path):
     result = runner.execute(str(source), "adch", {}, binary=str(binary), output_dir=str(tmp_path / "runs"))
     assert result["status"] == "success"
     assert result["exit_code"] == 0
-    assert result["version"] == "2026.12.3"
+    assert result["version"] == "2026.12.11"
     assert result["input_sha256"] == runner.sha256_file(source)
     assert result["settings_sha256"] == runner.sha256_file(Path(result["workdir"]) / "settings.ini")
     assert result["transcript"]["responses_sent"] == len(result["transcript"]["responses"])
@@ -105,7 +105,7 @@ def test_timeout_kills_process_group(tmp_path):
 
 def test_zero_exit_without_marker_is_error(fake_multiwfn, tmp_path):
     binary, source = fake_multiwfn
-    binary.write_text("#!/usr/bin/env python3\nprint('Version 2026.12.3')\n")
+    binary.write_text("#!/usr/bin/env python3\nprint('Version 2026.12.11')\n")
     binary.chmod(0o755)
     result = runner.execute(str(source), "adch", {}, binary=str(binary), timeout=3, output_dir=str(tmp_path / "runs"))
     assert result["status"] == "error"
@@ -135,6 +135,21 @@ def test_invalid_arguments_and_isolated_runs(fake_multiwfn, tmp_path):
 def test_plans_match_known_analysis_flows():
     aim = [response for _, response in runner._plan("aim", {})]
     assert aim[:5] == ["2", "-11", "1", "3", "2"]
-    assert "8" in aim and "-1" in aim and "-4" in aim and "4" in aim
+    assert runner._AFTER_SURVEY in aim and "-1" in aim and "4" in aim
     esp = [response for _, response in runner._plan("esp", {})]
     assert esp == ["12", "0", "1", "2", "8", "-1", "-1", "q"]
+
+
+@pytest.mark.parametrize('types,expected,has_paths', [(['-1','-3'],2,True), (['-3'],1,False), (['+1'],1,False)])
+def test_select_paths_from_survey(tmp_path, types, expected, has_paths):
+    p=tmp_path/'CPprop.txt'
+    p.write_text(''.join(f' ----- CP {i}, Type (3,{t}) -----\n' for i,t in enumerate(types,1)))
+    assert ('8' in [r for _,r in runner._survey_steps(p,expected)]) == has_paths
+
+
+@pytest.mark.parametrize('text,expected', [('',0),(' --- CP 1, Type (3,-3) ---\n',2),
+                         (' --- CP 1, Type (3,-3) ---\n --- CP 1, Type (3,-1) ---\n',2)])
+def test_do_not_infer_absence_from_incomplete_survey(tmp_path,text,expected):
+    p=tmp_path/'CPprop.txt';p.write_text(text)
+    with pytest.raises(ValueError,match='survey'):
+        runner._survey_steps(p,expected)

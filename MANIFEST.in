@@ -1,5 +1,8 @@
-include CITATION.cff
-recursive-include validation *.md *.py *.json *.molden
+include CITATION.cff LICENSE
+include .gitattributes .gitignore uv.lock SHA256SUMS
+recursive-include tests *.py
+include build/numerical_smoke.py build/pty_drive.py
+recursive-include validation *.md *.py *.json *.txt *.molden *.out *.sha256 *.chk
 recursive-include docs *.md *.json
 recursive-include verification/fixtures *
 recursive-include scripts *.py *.sh

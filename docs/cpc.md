@@ -1,17 +1,6 @@
-# WaveLedger 0.2.0 user guide
+# WaveLedger user guide
 
-Install the package from the [source root](../README.md) on Linux. Use a new working directory for each example. Test with the 2026.12.3 or 2026.12.11 noGUI executable. Other builds may have different prompts.
-
-## First run
-
-```bash
-export MULTIWFN_BINARY=/absolute/path/to/Multiwfn_noGUI
-python validation/check.py demo
-```
-
-Use a fresh output directory. The script checks two prescribed analytic wavefunctions, reruns both AIM analyses, tracks the same atom pair across the two files, compares three charge models and verifies that a mixed-input charge panel fails. Inspect `demo/summary.json` and compare it with `validation/observed-11.json` or `validation/observed-3.json`. The raw local records in `demo` contain absolute paths. Keep them at their original locations for replay.
-
-For a single task, run the following from the source root.
+Use the Linux noGUI executable and installation procedure in the [README](../README.md). The complete public study is `python validation/reproduce.py NEW_DIRECTORY`. For a single result and numerical replay, start at the source root with `MULTIWFN_BINARY` exported.
 
 ```bash
 waveledger run validation/model16.molden --analysis aim --threads 1 --output-dir trial --json > aim.json
@@ -22,7 +11,7 @@ waveledger-audit replay trial/aim-*/manifest.json --output-dir repeat
 
 `waveledger verify` checks recorded files. `waveledger replay` reruns a task. `waveledger-audit replay` verifies the old manifest, reruns the task, verifies the new manifest and compares the selected fields with the same executable. Only replay trusted manifests. They name files and an executable on your machine. A self-contained hash inventory cannot authenticate its author. Retain original inputs, settings, upstream logs and output directories. Old releases may lack required evidence or descriptors. Regenerate those runs using the new CLI.
 
-`waveledger-audit compare OLD NEW` permits a different binary and reports `same_binary`. The input digest, supplied upstream file digests, parameters, thread count and settings must agree. A result outside tolerance produces JSON with `ok=false` and a nonzero exit code. The matching rule requires a unique same-kind point within 0.0001 bohr, without moving the input frame. AIM also requires identical connected atom labels when present. The audit checks the whole point set and does not establish that a client chose the requested ordinal.
+`waveledger-audit compare OLD NEW` reports the executable identity and the numerical agreement for two recorded tasks. For the published study the digests must both equal the tested executable. The input digest, supplied upstream file digests, parameters, thread count and settings must agree. A result outside tolerance produces JSON with `ok=false` and a nonzero exit code. The matching rule requires a unique same-kind point within 0.0001 bohr, without moving the input frame. AIM also requires identical connected atom labels when present. The audit checks the whole point set and does not establish that a client chose the requested ordinal.
 
 | Quantity | Absolute tolerance |
 |---|---|
@@ -39,4 +28,4 @@ waveledger-audit replay trial/aim-*/manifest.json --output-dir repeat
 
 ## Series verification
 
-Follow the [plan schema](series.md) for angular series. See the [data dictionary](../validation/README.md) for runnable tests and the archived decision records. The optional reactivity and site planning modules use paths relative to the current user's home directory by default. Check site settings before use.
+Follow the [plan schema](series.md) for angle and distance series. See the [data dictionary](../validation/README.md) for runnable tests and the archived decision records. The optional reactivity and site planning modules use paths relative to the current user's home directory by default. Check site settings before use.

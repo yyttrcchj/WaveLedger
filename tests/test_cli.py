@@ -253,11 +253,11 @@ def test_cite_and_doctor(capsys, monkeypatch, tmp_path):
     code, payload = invoke(capsys, "cite")
     assert code == 0 and payload["citations"][0]["doi"].endswith("22885")
     binary = tmp_path / "Multiwfn"
-    binary.write_text("#!/bin/sh\necho 3.8.0\n")
+    binary.write_text("#!/bin/sh\necho 2026.12.11\n")
     binary.chmod(0o755)
-    monkeypatch.setattr(cli.executor, "build_version", lambda path: "3.8.0")
+    monkeypatch.setattr(cli.executor, "build_version", lambda path: "2026.12.11")
     code, payload = invoke(capsys, "doctor", "--binary", str(binary))
-    assert code == 0 and payload["ok"] is True and payload["version"] == "3.8.0"
+    assert code == 0 and payload["ok"] is True and payload["version"] == "2026.12.11"
     assert payload["discovery_only"] is True
     assert payload["verified_runnable"] is False
     assert payload["jobs_submitted"] == 0

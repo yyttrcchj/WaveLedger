@@ -1,0 +1,620 @@
+{
+  "version": "2026.12.11",
+  "binary_sha256": "d2647db4cc1339f622dde11e2c72428f81a1a41101eb48b794cf15777db9ea28",
+  "methods": [
+    "aim",
+    "adch",
+    "cm5",
+    "hirshfeld"
+  ],
+  "plan_sha256": "a54be542e203a1e8aa4a8861f2f4d4372fe017d6471f781a2678060433af6d62",
+  "rows": [
+    {
+      "id": "cc-pvdz-27",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            2,
+            4
+          ],
+          "values": {
+            "rho": 0.03444086238,
+            "laplacian": 0.1679603915,
+            "G_au": 0.03657788796,
+            "V_au": -0.03116567804,
+            "H_au": 0.005412209926,
+            "ELF": 0.0756612824,
+            "LOL": 0.2225041324,
+            "signed_rho_au": -0.03444086238
+          },
+          "xyz_bohr": [
+            2.910477818404,
+            0.022315205176,
+            -0.0
+          ],
+          "hessian_au": [
+            -0.05318255861,
+            -0.04888201227,
+            0.2700249624
+          ],
+          "H_minus_GV_au": 5.999999108663445e-12,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 1.7419999999440388
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "6e4b4354a7d29acb43d8ce03cdf08bbf993c004b74c48b62df5aa80d97ac0ed0",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "charge_e": {
+          "adch": 0.13627295999999994,
+          "cm5": 0.08957343000000006,
+          "hirshfeld": 0.11373563000000003
+        },
+        "range_e": 0.04669952999999988,
+        "opposite_signs": false
+      },
+      "target": 2.7,
+      "distance_angstrom": 2.699999999913263
+    },
+    {
+      "id": "cc-pvdz-29",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            2,
+            4
+          ],
+          "values": {
+            "rho": 0.02157801093,
+            "laplacian": 0.09791376537,
+            "G_au": 0.02049856781,
+            "V_au": -0.01651869429,
+            "H_au": 0.003979873528,
+            "ELF": 0.05197460269,
+            "LOL": 0.18979768,
+            "signed_rho_au": -0.02157801093
+          },
+          "xyz_bohr": [
+            3.080205236858,
+            0.026071306374,
+            0.0
+          ],
+          "hessian_au": [
+            -0.0278260957,
+            -0.02553195014,
+            0.1512718112
+          ],
+          "H_minus_GV_au": 7.999999968033578e-12,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 1.941999999937612
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "7518227fd1a8ce051a30e5d2d5dfdc4488af866d3f54f7b2c16cc1232afcfa5a",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "charge_e": {
+          "adch": 0.09841062999999994,
+          "cm5": 0.06887286000000004,
+          "hirshfeld": 0.08360973999999999
+        },
+        "range_e": 0.029537769999999908,
+        "opposite_signs": false
+      },
+      "target": 2.9,
+      "distance_angstrom": 2.899999999906836
+    },
+    {
+      "id": "cc-pvdz-32",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            2,
+            4
+          ],
+          "values": {
+            "rho": 0.01112362846,
+            "laplacian": 0.04328891972,
+            "G_au": 0.009382448611,
+            "V_au": -0.007942667292,
+            "H_au": 0.001439781318,
+            "ELF": 0.02791090012,
+            "LOL": 0.1450270155,
+            "signed_rho_au": -0.01112362846
+          },
+          "xyz_bohr": [
+            3.338484356979,
+            0.023772179953,
+            -0.0
+          ],
+          "hessian_au": [
+            -0.01234028224,
+            -0.01145228625,
+            0.06708148821
+          ],
+          "H_minus_GV_au": -1.0000010802063697e-12,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 2.241999999927976
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "00849878191670786fa5a2d13ba1ca95e067ae478ce11f7fc2e665998243687e",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "charge_e": {
+          "adch": 0.05268850000000003,
+          "cm5": 0.044443239999999995,
+          "hirshfeld": 0.051462350000000046
+        },
+        "range_e": 0.008245260000000032,
+        "opposite_signs": false
+      },
+      "target": 3.2,
+      "distance_angstrom": 3.1999999998971997
+    },
+    {
+      "id": "cc-pvdz-35",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            2,
+            4
+          ],
+          "values": {
+            "rho": 0.005547297826,
+            "laplacian": 0.02213391911,
+            "G_au": 0.004741321991,
+            "V_au": -0.003949164205,
+            "H_au": 0.0007921577863,
+            "ELF": 0.01091474486,
+            "LOL": 0.09524375967,
+            "signed_rho_au": -0.005547297826
+          },
+          "xyz_bohr": [
+            3.619297303311,
+            0.014862347669,
+            0.0
+          ],
+          "hessian_au": [
+            -0.005849852054,
+            -0.005489268825,
+            0.03347303999
+          ],
+          "H_minus_GV_au": 3.000005842704323e-13,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 2.541999999918339
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "c6bfea52c2a42b11f1f5866a8993243706067fae482e7aaa258e73403d7e5845",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "charge_e": {
+          "adch": 0.030152020000000057,
+          "cm5": 0.0268081,
+          "hirshfeld": 0.030151070000000002
+        },
+        "range_e": 0.0033439200000000557,
+        "opposite_signs": false
+      },
+      "target": 3.5,
+      "distance_angstrom": 3.499999999887563
+    },
+    {
+      "id": "aug-cc-pvdz-27",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            2,
+            4
+          ],
+          "values": {
+            "rho": 0.03354432531,
+            "laplacian": 0.1645725553,
+            "G_au": 0.03540330142,
+            "V_au": -0.02966346402,
+            "H_au": 0.005739837402,
+            "ELF": 0.07409164196,
+            "LOL": 0.2205517654,
+            "signed_rho_au": -0.03354432531
+          },
+          "xyz_bohr": [
+            2.910225572671,
+            0.018251590631,
+            0.0
+          ],
+          "hessian_au": [
+            -0.0521492624,
+            -0.04988120914,
+            0.2666030268
+          ],
+          "H_minus_GV_au": 2.0000008593701324e-12,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 1.7419999999440388
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "0b8820f6071df35d805d638986928618ee975b0ad75c6e30e8178b8d08f16978",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "charge_e": {
+          "adch": 0.13612176999999992,
+          "cm5": 0.09050354000000005,
+          "hirshfeld": 0.11466579999999998
+        },
+        "range_e": 0.04561822999999987,
+        "opposite_signs": false
+      },
+      "target": 2.7,
+      "distance_angstrom": 2.699999999913263
+    },
+    {
+      "id": "aug-cc-pvdz-29",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            2,
+            4
+          ],
+          "values": {
+            "rho": 0.02060377063,
+            "laplacian": 0.09447939458,
+            "G_au": 0.0192894984,
+            "V_au": -0.01495914817,
+            "H_au": 0.00433035024,
+            "ELF": 0.05039753786,
+            "LOL": 0.1873179859,
+            "signed_rho_au": -0.02060377063
+          },
+          "xyz_bohr": [
+            3.081924096505,
+            0.027089955659,
+            -0.0
+          ],
+          "hessian_au": [
+            -0.0260298962,
+            -0.0249295062,
+            0.145438797
+          ],
+          "H_minus_GV_au": 9.999999960041972e-12,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 1.941999999937612
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "c4bd1f0b07372c857b7776c83de487bea9236e602d269f238a3d4b2c6ce4e69e",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "charge_e": {
+          "adch": 0.09857214999999997,
+          "cm5": 0.07012165999999997,
+          "hirshfeld": 0.0848586
+        },
+        "range_e": 0.028450489999999995,
+        "opposite_signs": false
+      },
+      "target": 2.9,
+      "distance_angstrom": 2.899999999906836
+    },
+    {
+      "id": "aug-cc-pvdz-32",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            2,
+            4
+          ],
+          "values": {
+            "rho": 0.01047037319,
+            "laplacian": 0.04044537793,
+            "G_au": 0.008569749765,
+            "V_au": -0.007028155046,
+            "H_au": 0.001541594719,
+            "ELF": 0.02735374066,
+            "LOL": 0.143758535,
+            "signed_rho_au": -0.01047037319
+          },
+          "xyz_bohr": [
+            3.343905680744,
+            0.039216298771,
+            -0.0
+          ],
+          "hessian_au": [
+            -0.01086735499,
+            -0.01044122553,
+            0.06175395845
+          ],
+          "H_minus_GV_au": -4.336808689942018e-19,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 2.241999999927976
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "97a3f80753976c5887ac474252971ae88f37c1319ff2314552f44fcd9e4808ed",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "charge_e": {
+          "adch": 0.05454484000000004,
+          "cm5": 0.04640875999999994,
+          "hirshfeld": 0.05342789999999997
+        },
+        "range_e": 0.008136080000000101,
+        "opposite_signs": false
+      },
+      "target": 3.2,
+      "distance_angstrom": 3.1999999998971997
+    },
+    {
+      "id": "aug-cc-pvdz-35",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            2,
+            4
+          ],
+          "values": {
+            "rho": 0.005352888882,
+            "laplacian": 0.02017181237,
+            "G_au": 0.004335353125,
+            "V_au": -0.003627753158,
+            "H_au": 0.0007075999678,
+            "ELF": 0.01157861428,
+            "LOL": 0.09786539765,
+            "signed_rho_au": -0.005352888882
+          },
+          "xyz_bohr": [
+            3.624675170345,
+            0.045509226059,
+            0.0
+          ],
+          "hessian_au": [
+            -0.005126629456,
+            -0.004933254035,
+            0.03023169586
+          ],
+          "H_minus_GV_au": 7.999998233310102e-13,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 2.541999999918339
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "1cb6011a3bdebc66df2903b72e726c2beddadebf792064a505b5885d1f872550",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "charge_e": {
+          "adch": 0.0330265500000001,
+          "cm5": 0.029682700000000062,
+          "hirshfeld": 0.03302568
+        },
+        "range_e": 0.003343850000000037,
+        "opposite_signs": false
+      },
+      "target": 3.5,
+      "distance_angstrom": 3.499999999887563
+    },
+    {
+      "id": "aug-cc-pvdz-32-permuted",
+      "status": "matched",
+      "pairs": [
+        {
+          "status": "matched",
+          "cp_index": 2,
+          "pair": [
+            1,
+            6
+          ],
+          "values": {
+            "rho": 0.01047037319,
+            "laplacian": 0.04044537793,
+            "G_au": 0.008569749765,
+            "V_au": -0.007028155046,
+            "H_au": 0.001541594719,
+            "ELF": 0.02735374066,
+            "LOL": 0.143758535,
+            "signed_rho_au": -0.01047037319
+          },
+          "xyz_bohr": [
+            3.343905680744,
+            0.039216298771,
+            -0.0
+          ],
+          "hessian_au": [
+            -0.01086735499,
+            -0.01044122553,
+            0.06175395845
+          ],
+          "H_minus_GV_au": -4.336808689942018e-19,
+          "labels": [
+            2,
+            4
+          ],
+          "distance_angstrom": 2.241999999927976
+        }
+      ],
+      "fragment": {
+        "ok": true,
+        "input_sha256": "e6380a2efd7a04d727462c96e23c87c23590b596e7ae2ef7557cf780a636871b",
+        "indices": [
+          1,
+          3,
+          2
+        ],
+        "charge_e": {
+          "adch": 0.05454484000000004,
+          "cm5": 0.04640875999999994,
+          "hirshfeld": 0.05342789999999997
+        },
+        "range_e": 0.008136080000000101,
+        "opposite_signs": false
+      },
+      "target": 3.2,
+      "distance_angstrom": 3.1999999998971997
+    }
+  ],
+  "permuted_charge_abs_error_e": {
+    "adch": 0.0,
+    "cm5": 0.0,
+    "hirshfeld": 0.0
+  },
+  "controls": {
+    "reverse": {
+      "ok": true,
+      "issues": []
+    },
+    "swap_basis_rows": {
+      "ok": false,
+      "issues": [
+        {
+          "id": "cc-pvdz-27",
+          "status": "rejected",
+          "reason": "wrong wavefunction",
+          "pair_status": []
+        },
+        {
+          "id": "aug-cc-pvdz-27",
+          "status": "rejected",
+          "reason": "wrong wavefunction",
+          "pair_status": []
+        }
+      ]
+    },
+    "duplicate": {
+      "ok": false,
+      "issues": [
+        {
+          "id": "cc-pvdz-27",
+          "status": "duplicate",
+          "reason": null,
+          "pair_status": []
+        }
+      ]
+    },
+    "omission": {
+      "ok": false,
+      "issues": [
+        {
+          "id": "cc-pvdz-27",
+          "status": "missing",
+          "reason": null,
+          "pair_status": []
+        }
+      ]
+    },
+    "identity_for_permutation": {
+      "ok": false,
+      "issues": [
+        {
+          "id": "aug-cc-pvdz-32-permuted",
+          "status": "unresolved",
+          "reason": null,
+          "pair_status": [
+            "absent"
+          ]
+        }
+      ]
+    },
+    "wrong_declared_basis": {
+      "ok": false,
+      "issues": [
+        {
+          "id": "cc-pvdz-27",
+          "status": "rejected",
+          "reason": "upstream electronic-structure model differs from the plan",
+          "pair_status": []
+        }
+      ]
+    },
+    "wrong_distance": {
+      "ok": false,
+      "issues": [
+        {
+          "id": "cc-pvdz-27",
+          "status": "rejected",
+          "reason": "distance 2.70000000 outside target tolerance (angstrom)",
+          "pair_status": []
+        }
+      ]
+    }
+  }
+}

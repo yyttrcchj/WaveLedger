@@ -1,0 +1,14 @@
+This is a synthetic parser fixture, not an ORCA calculation.
+|  1> ! PBE1PBE def2-TZVP Opt TightSCF
+Your calculation utilizes the basis: def2-TZVP
+Total Charge           Charge          ....    1
+Multiplicity             Mult          ....    1
+Number of atoms      ......................    3
+CARTESIAN COORDINATES (ANGSTROEM)
+------------------------------------
+  H      0.0000000000    0.0000000000    -0.423341768722
+  H      0.0000000000    0.0000000000    0.423341768722
+  H      1.833123630983    0.0000000000    1.481696190528
+
+THE OPTIMIZATION HAS CONVERGED
+****ORCA TERMINATED NORMALLY****

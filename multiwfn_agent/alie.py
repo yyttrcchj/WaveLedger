@@ -55,7 +55,7 @@ from .runner import build_version, fingerprint, resolve_binary
 BOHR_TO_ANGSTROM = 0.529177210903
 DEFAULT_RHO = 0.001
 DEFAULT_GRID_SPACING_BOHR = 0.25
-EXPECTED_VERSION = "2026.12.3"
+EXPECTED_VERSION = "2026.12.11"
 
 MENU_PATH: dict[str, Any] = {
     "main": 12,                      # Quantitative molecular surface analysis

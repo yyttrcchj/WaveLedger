@@ -175,7 +175,7 @@ def test_result_is_strict_json_without_cube_values(monkeypatch, tmp_path):
     monkeypatch.setattr(igmh, "_run_process", fake_process)
     monkeypatch.setattr(igmh, "resolve_binary", lambda: tmp_path / "fake_multiwfn")
     (tmp_path / "fake_multiwfn").write_bytes(b"test binary")
-    monkeypatch.setattr(igmh, "build_version", lambda binary: {"version": "2026.12.3", "binary_sha256": igmh.sha256_file(binary), "build_fingerprint": "test-fingerprint"})
+    monkeypatch.setattr(igmh, "build_version", lambda binary: {"version": "2026.12.11", "binary_sha256": igmh.sha256_file(binary), "build_fingerprint": "test-fingerprint"})
     result = igmh.analyze_igmh(source, [[1], [2]], params={"grid_quality": "low"}, output_dir=tmp_path / "runs")
     assert result["status"] == "success"
     assert result["counts"]["all_grid_points"] == 2

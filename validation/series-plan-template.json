@@ -1,0 +1,66 @@
+{
+  "elements": [
+    "H",
+    "H",
+    "H"
+  ],
+  "methods": [
+    "aim",
+    "adch",
+    "cm5",
+    "hirshfeld"
+  ],
+  "angle": [
+    1,
+    2,
+    3
+  ],
+  "tolerance": 0.1,
+  "pairs": [
+    [
+      1,
+      2
+    ]
+  ],
+  "fragment": [
+    1,
+    2,
+    3
+  ],
+  "parameters": {
+    "claim_use": "quantitative"
+  },
+  "threads": 1,
+  "binary_sha256": "REPLACE_WITH_NATIVE_BINARY_SHA256",
+  "settings_sha256": "66f7870716889bc17ca032ef8f3245deddd5e49d08a356d352211cff3f6ff8b9",
+  "rows": [
+    {
+      "id": "p90",
+      "target": 90,
+      "indices": [
+        1,
+        2,
+        3
+      ],
+      "input_sha256": "a7ba58459ea036247653cf70dc8ef7fce6f4a3c8a3c577d662ca9fb0c3b5b2e8",
+      "evidence": {
+        "upstream_log": "5edf92bf203c4a764f9a6b85e37cf7a4ff17b4c23edc7f3e2ec21aaca61ead69",
+        "conversion": "e4f7f6eb55e53430ff5f4690a4b717e5a7ea7b115601707b142d2aa728d72413"
+      }
+    },
+    {
+      "id": "p120",
+      "target": 120,
+      "indices": [
+        1,
+        2,
+        3
+      ],
+      "input_sha256": "75f18402ee14cfbb50595b30c01cdd7a442c670823678ea40a1832d12f9ad1dd",
+      "evidence": {
+        "upstream_log": "8e0c1b511ca35994de462be5c83976420a086fcbaba4c8bde2ac4a0e0b437f26",
+        "conversion": "c8c0edae873683263fcd55cdbb6ff863b336045244d2864720208916aca14c11"
+      }
+    }
+  ]
+}
