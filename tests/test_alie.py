@@ -1,4 +1,4 @@
-"""Tests for the Multiwfn ALIE surface-extrema driver (multiwfn_agent.alie).
+"""Tests for the Multiwfn ALIE surface-extrema driver (waveledger.alie).
 
 The end-to-end tests drive a fake Multiwfn executable that reproduces the exact
 prompt/state sequence of Multiwfn 2026.12.11's surface module (main 12 -> surface
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent import alie
+from waveledger import alie
 
 MOLDEN = """[Molden Format]
 [Title]

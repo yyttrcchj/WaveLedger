@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Deterministic paper-grade benchmark v2. No LLM, network, or private APIs.
 
-Every task is executed through multiwfn_agent.guardrails.validate_input and the
-public multiwfn_agent.execute function. Numerical goldens come from accepted
+Every task is executed through waveledger.guardrails.validate_input and the
+public waveledger.execute function. Numerical goldens come from accepted
 native artifacts, not from this run. Raw API responses and native stdout/stderr
 are retained for every executed task.
 """
@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from multiwfn_agent import build_version, execute, resolve_binary, sha256_file  # noqa: E402
-from multiwfn_agent.guardrails import validate_input  # noqa: E402
+from waveledger import build_version, execute, resolve_binary, sha256_file  # noqa: E402
+from waveledger.guardrails import validate_input  # noqa: E402
 
 
 def dump(path: Path, value: Any) -> None:
@@ -55,11 +55,11 @@ def get_path(value: Any, path: str) -> Any:
 
 def source_snapshot() -> dict[str, Any]:
     records = []
-    for path in sorted((ROOT / "multiwfn_agent").glob("*.py")):
+    for path in sorted((ROOT / "waveledger").glob("*.py")):
         records.append({"path": str(path.relative_to(ROOT)), "sha256": digest(path), "bytes": path.stat().st_size})
     # Bytecode captures the code actually loaded if this runner was invoked with
     # an interpreter whose cache path differs from the source tree.
-    for path in sorted((ROOT / "multiwfn_agent" / "__pycache__").glob("*.pyc")):
+    for path in sorted((ROOT / "waveledger" / "__pycache__").glob("*.pyc")):
         records.append({"path": str(path.relative_to(ROOT)), "sha256": digest(path), "bytes": path.stat().st_size})
     tree_hash = hashlib.sha256("".join(f"{r['path']} {r['sha256']}\n" for r in records).encode()).hexdigest()
     return {"files": records, "tree_sha256": tree_hash}
@@ -322,7 +322,7 @@ def main() -> int:
     dump(args.output_dir / "raw-results.json", summary)
     (args.output_dir / "results.md").write_text(markdown(summary))
     inputs = [args.tasks, Path(__file__), ROOT / "benchmark/v2/generate_tasks.py", args.binary,
-              *sorted((ROOT / "benchmark/v2/fixtures").glob("*")), *sorted((ROOT / "multiwfn_agent").glob("*.py")), *sorted((ROOT / "multiwfn_agent/__pycache__").glob("*.pyc"))]
+              *sorted((ROOT / "benchmark/v2/fixtures").glob("*")), *sorted((ROOT / "waveledger").glob("*.py")), *sorted((ROOT / "waveledger/__pycache__").glob("*.pyc"))]
     for task in suite["tasks"]:
         for key in ("input", "upstream_log", "conversion"):
             if task.get(key) and (ROOT / task[key]).is_file():

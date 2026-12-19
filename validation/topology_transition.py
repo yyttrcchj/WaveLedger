@@ -14,8 +14,8 @@ import subprocess
 import sys
 
 from generate import neutral_model
-from multiwfn_agent.audit import pair_row
-from multiwfn_agent.parsers import parse_aim
+from waveledger.audit import pair_row
+from waveledger.parsers import parse_aim
 
 
 def analytic(r):

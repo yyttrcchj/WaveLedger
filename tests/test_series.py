@@ -1,6 +1,6 @@
 import math
 import pytest
-from multiwfn_agent import series as s
+from waveledger import series as s
 
 
 def plan():
@@ -62,7 +62,7 @@ def test_missing_tasks():
 
 def test_from_files_binds_exact_plan(tmp_path, monkeypatch):
     import json
-    from multiwfn_agent.provenance import sha256_file
+    from waveledger.provenance import sha256_file
     plan = tmp_path / "plan.json"
     plan.write_text(json.dumps({"rows": [], "methods": [], "tolerance": 1,
                                "pairs": [[1, 2]], "elements": ["H", "H"]}))

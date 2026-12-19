@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent import igmh
+from waveledger import igmh
 
 
 def write_cube(path: Path, values, dimensions=(2, 1, 1), natoms=2) -> None:
@@ -195,7 +195,7 @@ def test_result_is_strict_json_without_cube_values(monkeypatch, tmp_path):
     assert manifest["raw_output_paths"]["stdout"].endswith("multiwfn.log")
     assert manifest["reproducibility"]["task"] == manifest["task"]
     assert manifest["warnings"]
-    from multiwfn_agent.provenance import verify_manifest
+    from waveledger.provenance import verify_manifest
     verification = verify_manifest(result["manifest_path"])
     assert verification["ok"], verification["errors"]
 

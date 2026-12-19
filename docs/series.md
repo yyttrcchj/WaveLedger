@@ -14,7 +14,7 @@ This schema example uses four atoms. Replace the digest placeholders and extend 
   "pairs": [[2,3],[3,4]], "fragment": [3,4],
   "parameters": {"claim_use":"quantitative"}, "threads": 1,
   "binary_sha256": "<binary>",
-  "settings_sha256": "66f7870716889bc17ca032ef8f3245deddd5e49d08a356d352211cff3f6ff8b9",
+  "settings_sha256": "417b488e6fe9f43b5eef89192a6b08752a623604ab9f7dc074adbdbc1e6861b4",
   "rows": [
     {"id":"p1","target":120,"indices":[1,2,3,4],
      "input_sha256":"<Molden>",

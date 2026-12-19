@@ -1,85 +1,85 @@
 {
   "files": [
     {
-      "path": "multiwfn_agent/__init__.py",
-      "sha256": "4d96297ca31a9f4adbf72b689e9281f294dff3440e4cdf4bdd8680870c4993b5",
-      "bytes": 471
+      "path": "waveledger/__init__.py",
+      "sha256": "9e7074472ebb32602a4c19cfc83cf89603414fca834952e92b8b238d70561533",
+      "bytes": 466
     },
     {
-      "path": "multiwfn_agent/__main__.py",
-      "sha256": "0626bd2ab647900f64c39b43dc15715b424e0b69709fc20dd51a7f45d710a3f0",
-      "bytes": 116
+      "path": "waveledger/__main__.py",
+      "sha256": "b2e0357fc769865a72a447450cdb3bafb07260b84b3e7b3b09e30399daf95a80",
+      "bytes": 112
     },
     {
-      "path": "multiwfn_agent/alie.py",
-      "sha256": "042eaa2e4057170f44126627c333b7be641d46b6679dbfd415c512a4f1b5f166",
-      "bytes": 35571
+      "path": "waveledger/alie.py",
+      "sha256": "b14238b6f8744f9dc3fa9a5d718bb30e38375c37e36afa9f55eb65fbf69ade9e",
+      "bytes": 35672
     },
     {
-      "path": "multiwfn_agent/audit.py",
+      "path": "waveledger/audit.py",
       "sha256": "873be5f572fd24876c0712db10a85aadf665516bc09c89d71586d36c735333ca",
       "bytes": 9223
     },
     {
-      "path": "multiwfn_agent/backends.py",
-      "sha256": "9692b87f1b4cf968f2afd7bee15664a56a7530ea27ba6b7184c52d6098fba83b",
-      "bytes": 34045
+      "path": "waveledger/backends.py",
+      "sha256": "b731acfcdf2cad508750e4bc0d0c018678487f10284db711e083f3194298b5c6",
+      "bytes": 34041
     },
     {
-      "path": "multiwfn_agent/bond_metrics.py",
-      "sha256": "35f832b6ff747b5f442de30d94fcff9f1d74e2a8ab530b27fb7f94af8433c287",
-      "bytes": 20637
+      "path": "waveledger/bond_metrics.py",
+      "sha256": "d5e65c66981a589c1da2c561a7f81dc88f3d7dfa97d1eb2badf261a4c319e300",
+      "bytes": 20347
     },
     {
-      "path": "multiwfn_agent/cli.py",
+      "path": "waveledger/cli.py",
       "sha256": "2f2420d8add68541adcc9b4e71dd415524f81ac4bbb12d457b19a95dea5dc08c",
       "bytes": 36888
     },
     {
-      "path": "multiwfn_agent/guardrails.py",
+      "path": "waveledger/guardrails.py",
       "sha256": "9b2085312702f638fc382292d982177ccaee708e236cedd47b0815e4c0a0378c",
       "bytes": 86768
     },
     {
-      "path": "multiwfn_agent/igmh.py",
-      "sha256": "9b80d1975472501c3dad9d16981af2bd39952cec05b5c540497b01a0c61e9062",
-      "bytes": 37147
+      "path": "waveledger/igmh.py",
+      "sha256": "b2c4c07c4f8a61768000b93b041e01db43386f8a264b638eba71101715ec4449",
+      "bytes": 37139
     },
     {
-      "path": "multiwfn_agent/indexed_fit.py",
+      "path": "waveledger/indexed_fit.py",
       "sha256": "3c8e5be52e3230e16c07a6edd6e2011284c5acee4a1c301d7a8dfb3b37be379a",
       "bytes": 2637
     },
     {
-      "path": "multiwfn_agent/mcp_server.py",
+      "path": "waveledger/mcp_server.py",
       "sha256": "00484b032afabd7fcbc090efbb124bd791ad3183c8acde9645be499ac35226c0",
       "bytes": 7999
     },
     {
-      "path": "multiwfn_agent/parsers.py",
+      "path": "waveledger/parsers.py",
       "sha256": "90f21b8375595954972ebd1ecfa11d377700b2be62434d95c29b197227563ea1",
       "bytes": 37178
     },
     {
-      "path": "multiwfn_agent/provenance.py",
+      "path": "waveledger/provenance.py",
       "sha256": "c678862d563df389815567495f3ace064925c7cb47584e35e39c373c53fedc29",
       "bytes": 28220
     },
     {
-      "path": "multiwfn_agent/reactivity.py",
-      "sha256": "f990365a91278475eb99e9ccd76fffe73227113c9397d84e64f9a176c22ef15b",
-      "bytes": 41686
+      "path": "waveledger/reactivity.py",
+      "sha256": "b42f1748605790f22e15834c39b4daa5d9a32bfb512bd403d127c00358b1e11e",
+      "bytes": 41682
     },
     {
-      "path": "multiwfn_agent/runner.py",
-      "sha256": "f18e85c76ba12f27f14a9077a1d7cb17a5948e735ea3608a2faeb041d94d30f5",
-      "bytes": 28071
+      "path": "waveledger/runner.py",
+      "sha256": "be88f8ede66ef16e144aa5e0a2210ce4784ad6eea5fa29b54b92f1bca231b48c",
+      "bytes": 28172
     },
     {
-      "path": "multiwfn_agent/series.py",
+      "path": "waveledger/series.py",
       "sha256": "4df8701fa51e261265a1d007cabd778b7942d57aa0936ac262b2fff4c9674d24",
       "bytes": 8474
     }
   ],
-  "tree_sha256": "10f2914b62d46e5897c8eaea4b0bab568fb8c58cf1f50410a5e2afe9385b4662"
+  "tree_sha256": "04b31d92acb93a641d436eddc96ec23d24a9663e33431685baa61b3467567f6c"
 }

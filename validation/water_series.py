@@ -7,8 +7,8 @@ import os
 from pathlib import Path
 import subprocess
 
-from multiwfn_agent.provenance import sha256_file
-from multiwfn_agent.series import from_files
+from waveledger.provenance import sha256_file
+from waveledger.series import from_files
 
 
 def write(path, value):
@@ -20,7 +20,7 @@ def design(inputs):
     plan = dict(elements=['O', 'H', 'H', 'O', 'H', 'H'], distance=[1, 4], tolerance=1.e-5,
                 methods=methods, pairs=[[2, 4]], fragment=[4, 5, 6], parameters={'claim_use':'quantitative'},
                 threads=1, binary_sha256=sha256_file(os.environ['MULTIWFN_BINARY']),
-                settings_sha256='66f7870716889bc17ca032ef8f3245deddd5e49d08a356d352211cff3f6ff8b9', rows=[])
+                settings_sha256='417b488e6fe9f43b5eef89192a6b08752a623604ab9f7dc074adbdbc1e6861b4', rows=[])
     cases=[(basis, d, False) for basis in ('cc-pvdz', 'aug-cc-pvdz') for d in (27,29,32,35)]
     cases.append(('aug-cc-pvdz', 32, True))
     for basis, d, perm in cases:

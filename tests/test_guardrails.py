@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent.guardrails import inspect_wavefunction, validate_input
+from waveledger.guardrails import inspect_wavefunction, validate_input
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "verification" / "fixtures" / "headers"
@@ -484,7 +484,7 @@ class UpstreamLogProvenanceTests(unittest.TestCase):
     def test_rigid_transform_binds_by_indexed_fit(self):
         import math as _math
 
-        from multiwfn_agent.guardrails import _bind_geometry
+        from waveledger.guardrails import _bind_geometry
 
         geometry = {
             "unit": "angstrom",
@@ -539,7 +539,7 @@ class UpstreamLogProvenanceTests(unittest.TestCase):
         path.write_text(self.orca_molden.read_text(encoding="utf-8"), encoding="utf-8")
         log = self.dir / "partial.out"
         log.write_text(self.orca_log.read_text(encoding="utf-8"), encoding="utf-8")
-        from multiwfn_agent.provenance import sha256_file
+        from waveledger.provenance import sha256_file
 
         (self.dir / "conversion.sha256").write_text(f"{sha256_file(path)}  partial.molden\n", encoding="utf-8")
         md = inspect_wavefunction(path, upstream_log=log)
@@ -563,7 +563,7 @@ if __name__ == "__main__":
 
 def test_molden_pseudo_ecp_and_orca_unconverged_opt(tmp_path):
     """Molden [Pseudo] sections must set has_ecp=True and ORCA unconverged Opt logs must emit a warning."""
-    from multiwfn_agent import guardrails
+    from waveledger import guardrails
     molden = tmp_path / "ecp.molden"
     molden.write_text(
         "[Molden Format]\n[Title]\n Molden file created by orca_2mkl\n[Atoms] AU\n"
@@ -593,7 +593,7 @@ def test_molden_pseudo_ecp_and_orca_unconverged_opt(tmp_path):
     ("", None),
 ])
 def test_orca_optimization_convergence_is_explicit(tmp_path, marker, expected):
-    from multiwfn_agent import guardrails
+    from waveledger import guardrails
     text = ("| 1> ! PBE0 def2-SVP Opt\nTotal Charge Charge .... 0\n"
             "Multiplicity Mult .... 1\n****ORCA TERMINATED NORMALLY****\n" + marker + "\n")
     parsed = guardrails._parse_orca_log(text)

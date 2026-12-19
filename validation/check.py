@@ -73,7 +73,7 @@ def series_demo(output, collect=None):
     """Run the public series test and independent, predefined negative controls."""
     import copy
     import os
-    from multiwfn_agent.provenance import sha256_file
+    from waveledger.provenance import sha256_file
     work = output / "series"
     work.mkdir(parents=True)
     spec = json.loads((HERE / "series-plan-template.json").read_text())
@@ -104,7 +104,7 @@ def series_demo(output, collect=None):
     def save(name, rows, plan_path=plan, binding=frozen_digest):
         path = work / (name + "-records.json")
         path.write_text(json.dumps({"plan_sha256": binding, "records": rows}) + "\n")
-        proc = subprocess.run([sys.executable, "-m", "multiwfn_agent.audit", "series", plan_path, path],
+        proc = subprocess.run([sys.executable, "-m", "waveledger.audit", "series", plan_path, path],
                               text=True, capture_output=True, timeout=180)
         report = json.loads(proc.stdout)
         if proc.returncode not in (0, 1):

@@ -11,7 +11,7 @@ import pytest
 
 pytest.importorskip("fastmcp")
 
-from multiwfn_agent import mcp_server
+from waveledger import mcp_server
 
 
 def test_exact_tool_names():
@@ -70,13 +70,13 @@ def test_citations():
 def test_module_analysis_dispatch(monkeypatch, tmp_path):
     import types
     import sys
-    mod = types.ModuleType("multiwfn_agent.alie")
+    mod = types.ModuleType("waveledger.alie")
     calls = {}
     def analyze_alie(**kwargs):
         calls.update(kwargs)
         return {"status": "success", "summary": {"value": 1}, "stdout": "bulk" * 1000}
     mod.analyze_alie = analyze_alie
-    monkeypatch.setitem(sys.modules, "multiwfn_agent.alie", mod)
+    monkeypatch.setitem(sys.modules, "waveledger.alie", mod)
     result = mcp_server._module_analysis("alie", "analyze_alie", input_path="x.molden", threads=4)
     assert result["exit_code"] == 0 and "stdout" not in result
     assert calls["input_path"] == "x.molden" and calls["threads"] == 4
@@ -91,11 +91,11 @@ def test_module_analysis_missing_module():
 def test_module_analysis_nonfinite_is_nonzero(monkeypatch, tmp_path, bad_value):
     import types
     import sys
-    mod = types.ModuleType("multiwfn_agent.igmh")
+    mod = types.ModuleType("waveledger.igmh")
     mod.analyze_igmh = lambda **kwargs: {
         "status": "success", "workdir": str(tmp_path), "summary": {"value": bad_value}
     }
-    monkeypatch.setitem(sys.modules, "multiwfn_agent.igmh", mod)
+    monkeypatch.setitem(sys.modules, "waveledger.igmh", mod)
     result = mcp_server._module_analysis("igmh", "analyze_igmh", input_path="x.molden")
     assert result["exit_code"] == 1 and result["status"] == "error"
     assert "non-finite" in result["warnings"][0]

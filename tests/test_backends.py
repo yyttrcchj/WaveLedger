@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent import backends
+from waveledger import backends
 
 
 def make_script(tmp_path, name="site.pbs", marker=b"#!/bin/bash\n#PBS -N test\n"):

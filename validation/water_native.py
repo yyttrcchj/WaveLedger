@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from multiwfn_agent.audit import pair_row, read
+from waveledger.audit import pair_row, read
 
 
 def run(reference_dir, output):

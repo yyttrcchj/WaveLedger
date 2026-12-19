@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run the deterministic Multiwfn engineering validation suite.
 
-Preflight cases exercise ``multiwfn_agent.guardrails.validate_input``. Valid
-cases exercise the public ``multiwfn_agent.execute`` API against a real
+Preflight cases exercise ``waveledger.guardrails.validate_input``. Valid
+cases exercise the public ``waveledger.execute`` API against a real
 Multiwfn binary. No model, network service, or natural-language input is used.
 Every API response and native artifact is retained under the run directory.
 """
@@ -23,8 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from multiwfn_agent import build_version, execute, resolve_binary, sha256_file  # noqa: E402
-from multiwfn_agent.guardrails import validate_input  # noqa: E402
+from waveledger import build_version, execute, resolve_binary, sha256_file  # noqa: E402
+from waveledger.guardrails import validate_input  # noqa: E402
 
 
 def dump(path: Path, value: Any) -> None:
@@ -238,7 +238,7 @@ def main() -> int:
     }
     dump(run_dir / "raw-results.json", summary)
     write_markdown(run_dir, summary)
-    inputs = [args.tasks, Path(__file__), *sorted((ROOT / "benchmark/fixtures").glob("*")), *sorted((ROOT / "multiwfn_agent").glob("*.py")), args.binary]
+    inputs = [args.tasks, Path(__file__), *sorted((ROOT / "benchmark/fixtures").glob("*")), *sorted((ROOT / "waveledger").glob("*.py")), args.binary]
     inputs += [Path(p) for p in ("examples/CO.fch", "examples/PhenolDimer.wfn", "Multiwfn_2026.12.11_bin_Linux_noGUI/examples/phenol.xyz", "Multiwfn_2026.12.11_bin_Linux_noGUI/examples/anthracene.pdb")]
     manifest = {
         "schema_version": "1.0", "run_id": run_dir.name, "scope": suite["scope"],

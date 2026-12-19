@@ -1,4 +1,4 @@
-"""Tests for multiwfn_agent.reactivity (ORCA/Multiwfn bond dual descriptor).
+"""Tests for waveledger.reactivity (ORCA/Multiwfn bond dual descriptor).
 
 Pure helpers are unit-tested directly. ``run_bdd_workflow`` is exercised end to
 end with an injected fake ``run`` callable that simulates Multiwfn generating the
@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent import reactivity
-from multiwfn_agent.reactivity import BDDError
+from waveledger import reactivity
+from waveledger.reactivity import BDDError
 
 
 # --------------------------------------------------------------------------- #
@@ -300,7 +300,7 @@ def test_run_bdd_workflow_end_to_end(fake_binaries, tmp_path):
     # A standards-compliant provenance manifest (analysis 'bdd') is also emitted
     # and must pass the shared verify_manifest.
     if result.get("provenance_manifest_path"):
-        from multiwfn_agent import provenance
+        from waveledger import provenance
         report = provenance.verify_manifest(result["provenance_manifest_path"])
         assert report["ok"], report["errors"]
 

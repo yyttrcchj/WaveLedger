@@ -2,9 +2,9 @@ from copy import deepcopy
 
 import pytest
 
-from multiwfn_agent import audit
-from multiwfn_agent.indexed_fit import indexed_fit
-from multiwfn_agent.parsers import parse_population
+from waveledger import audit
+from waveledger.indexed_fit import indexed_fit
+from waveledger.parsers import parse_population
 
 
 TABLE = """Hirshfeld charge of atom 1(C)

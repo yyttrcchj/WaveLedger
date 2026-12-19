@@ -1,6 +1,6 @@
 {
-  "version": "0.2.1.dev1",
-  "core_sha256": "10f2914b62d46e5897c8eaea4b0bab568fb8c58cf1f50410a5e2afe9385b4662",
+  "version": "0.3.0",
+  "core_sha256": "04b31d92acb93a641d436eddc96ec23d24a9663e33431685baa61b3467567f6c",
   "native": "2026.12.11",
   "native_sha256": "d2647db4cc1339f622dde11e2c72428f81a1a41101eb48b794cf15777db9ea28",
   "decisions": [

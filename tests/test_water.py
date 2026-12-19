@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent.guardrails import inspect_wavefunction, validate_input
-from multiwfn_agent.provenance import sha256_file
-from multiwfn_agent.runner import _plan
+from waveledger.guardrails import inspect_wavefunction, validate_input
+from waveledger.provenance import sha256_file
+from waveledger.runner import _plan
 
 
 @pytest.fixture

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from multiwfn_agent.parsers import parse, parse_adch, parse_aim, parse_esp
+from waveledger.parsers import parse, parse_adch, parse_aim, parse_esp
 
 
 ADCH_CO = """

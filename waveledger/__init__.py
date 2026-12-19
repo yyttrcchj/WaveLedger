@@ -1,6 +1,6 @@
 """Prompt-driven Multiwfn execution API."""
 
-__version__ = '0.2.1.dev1'
+__version__ = '0.3.0'
 
 def __getattr__(name):
     # Parsing and evidence checks do not require a POSIX pseudo-terminal.

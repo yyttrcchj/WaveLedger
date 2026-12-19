@@ -117,7 +117,7 @@ THE OPTIMIZATION HAS CONVERGED
                 angle=[1, 2, 3], tolerance=0.1, pairs=[[1, 2]], fragment=[1, 2, 3],
                 parameters={"claim_use": "quantitative"}, threads=1,
                 binary_sha256="REPLACE_WITH_NATIVE_BINARY_SHA256",
-                settings_sha256="66f7870716889bc17ca032ef8f3245deddd5e49d08a356d352211cff3f6ff8b9",
+                settings_sha256="417b488e6fe9f43b5eef89192a6b08752a623604ab9f7dc074adbdbc1e6861b4",
                 rows=rows)
     (here/"series-plan-template.json").write_text(json.dumps(plan, indent=2)+"\n")
 

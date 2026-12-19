@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent import bond_metrics as bm
+from waveledger import bond_metrics as bm
 
 
 def matrix_text(n: int, label: str = "Bond order matrix") -> str:

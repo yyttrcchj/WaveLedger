@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-from multiwfn_agent.audit import compare, read
+from waveledger.audit import compare, read
 
 
 def load_case(folder, key):

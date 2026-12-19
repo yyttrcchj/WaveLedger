@@ -44,7 +44,7 @@ MAX_STATIC_SCAN_BYTES = 160 * 1024 * 1024
 # names in the PBS workdir, so a second concurrent run reads half-written files and
 # aborts (site incident 2026-12-06: 5964-5969 collided and died in GUESS).  Planning
 # therefore refuses a workdir that already holds engine run products or a live claim.
-WORKDIR_LOCK_NAME = ".multiwfn_agent_job.lock"
+WORKDIR_LOCK_NAME = ".waveledger_job.lock"
 STALE_RUN_PRODUCTS: dict[str, tuple[str, ...]] = {
     "orca": (
         "orca.out", "orca.gbw", "orca.opt", "orca.xyz", "orca_trj.xyz", "orca.densities",

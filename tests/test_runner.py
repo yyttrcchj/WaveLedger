@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent import runner
+from waveledger import runner
 
 
 FAKE_DRIVER = r'''#!/usr/bin/env python3

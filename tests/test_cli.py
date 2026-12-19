@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from multiwfn_agent import cli
+from waveledger import cli
 
 
 def invoke(capsys, *args):
@@ -195,7 +195,7 @@ def test_console_entrypoint_matches_module_help():
         pytest.skip("the waveledger console script is not installed")
     console = subprocess.run([console_path, "--help"], cwd=root,
                              capture_output=True, text=True)
-    module = subprocess.run([sys.executable, "-m", "multiwfn_agent", "--help"], cwd=root,
+    module = subprocess.run([sys.executable, "-m", "waveledger", "--help"], cwd=root,
                             capture_output=True, text=True)
     assert console.returncode == module.returncode == 0
     commands = ("inspect", "run", "replay", "verify", "cite", "doctor")
@@ -203,25 +203,24 @@ def test_console_entrypoint_matches_module_help():
     assert all(command in module.stdout for command in commands)
 
 
-def test_deprecated_alias_entrypoint_matches_module_help():
-    """Deprecated ``multiwfn-agent`` and ``waveldger`` scripts must keep working until v0.2.0."""
+def test_audit_entrypoint_matches_module_help():
+    """The ``waveledger-audit`` console script and ``python -m waveledger.audit`` must agree."""
     import shutil
     import subprocess
+    import sys
     root = Path(__file__).resolve().parents[1]
-    alias_path = shutil.which("multiwfn-agent")
-    if alias_path is None:
-        pytest.skip("the deprecated multiwfn-agent console script is not installed")
-    alias = subprocess.run([alias_path, "--help"], cwd=root,
-                           capture_output=True, text=True)
-    assert alias.returncode == 0
-    commands = ("inspect", "run", "replay", "verify", "cite", "doctor")
-    assert all(command in alias.stdout for command in commands)
-    typo_alias_path = shutil.which("waveldger")
-    if typo_alias_path is not None:
-        typo_alias = subprocess.run([typo_alias_path, "--help"], cwd=root,
-                                    capture_output=True, text=True)
-        assert typo_alias.returncode == 0
-        assert all(command in typo_alias.stdout for command in commands)
+    audit_path = shutil.which("waveledger-audit")
+    if audit_path is None:
+        pytest.skip("the waveledger-audit console script is not installed")
+    console = subprocess.run([audit_path, "--help"], cwd=root,
+                             capture_output=True, text=True)
+    module = subprocess.run([sys.executable, "-m", "waveledger.audit", "--help"], cwd=root,
+                            capture_output=True, text=True)
+    assert console.returncode == module.returncode == 0
+    for cmd in ("compare", "replay", "track", "charges", "series"):
+        assert cmd in console.stdout
+        assert cmd in module.stdout
+
 
 
 def test_program_name_is_waveledger():
@@ -271,11 +270,11 @@ def test_doctor_backend_discovery_failure_is_nonfatal(capsys, monkeypatch, tmp_p
     binary.write_text("#!/bin/sh\n")
     binary.chmod(0o755)
     monkeypatch.setattr(cli.executor, "build_version", lambda path: {"version": "test"})
-    backend = types.ModuleType("multiwfn_agent.backends")
+    backend = types.ModuleType("waveledger.backends")
     def fail():
         raise RuntimeError("discovery failed")
     backend.discover_backends = fail
-    monkeypatch.setitem(sys.modules, "multiwfn_agent.backends", backend)
+    monkeypatch.setitem(sys.modules, "waveledger.backends", backend)
     code, payload = invoke(capsys, "doctor", "--binary", str(binary))
     assert code == 0
     assert payload["backends"]["error"] == "RuntimeError: discovery failed"

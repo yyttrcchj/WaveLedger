@@ -3,7 +3,7 @@ import json, math, re, subprocess, sys
 from pathlib import Path
 from generate import neutral_model
 from topology_transition import analytic
-from multiwfn_agent.audit import read, pair_row
+from waveledger.audit import read, pair_row
 
 
 def run(directory):

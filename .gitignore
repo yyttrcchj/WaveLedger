@@ -29,5 +29,5 @@ Multiwfn_*.zip
 
 # Excluded scope: conformer-search payloads and legacy module
 calculations/aspirin/conformers/
-multiwfn_agent/conformer.py
+waveledger/conformer.py
 tests/test_conformer.py

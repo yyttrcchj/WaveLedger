@@ -20,4 +20,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The licence covers the WaveLedger code, documentation and the contributors’ original analytic and PySCF validation materials. Third-party programs and separately held research files remain subject to their respective terms.
+The licence covers the WaveLedger code, documentation, and author-generated validation materials. Third-party executables (such as Multiwfn and ORCA) are obtained separately under their respective terms.

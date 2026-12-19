@@ -2235,7 +2235,7 @@ wheels = [
 
 [[package]]
 name = "waveledger"
-version = "0.2.1.dev1"
+version = "0.3.0"
 source = { editable = "." }
 
 [package.optional-dependencies]

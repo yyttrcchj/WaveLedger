@@ -214,7 +214,7 @@ def main() -> None:
     tasks[-1]["expected_watchdog"] = {"max_elapsed_seconds": 5.0, "warning_contains": "watchdog expired after 0.05 seconds"}
 
     suite = {
-        "schema_version": "2.0", "suite": "multiwfn-agent-benchmark-v2",
+        "schema_version": "2.0", "suite": "waveledger-benchmark-v2",
         "scope": "deterministic_engineering_no_llm", "task_count": len(tasks),
         "counts": {"valid_numerical": sum(t["category"].startswith("valid_") for t in tasks),
                    "traps": sum(not t["category"].startswith("valid_") for t in tasks)},

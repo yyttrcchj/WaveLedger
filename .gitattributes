@@ -1,6 +1,6 @@
 * text=auto eol=lf
 # Preserve the exact tested bytes of executable modules and scientific inputs.
-multiwfn_agent/*.py -text
+waveledger/*.py -text
 benchmark/v2/run_benchmark_v2.py -text
 verification/fixtures/** -text
 validation/water/** -text

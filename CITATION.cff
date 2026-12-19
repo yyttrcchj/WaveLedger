@@ -1,12 +1,30 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite the required Multiwfn papers."
-title: "WaveLedger: Verification of atom-resolved wavefunction analyses across molecular geometries"
-version: 0.2.1.dev1
+message: "If you use WaveLedger, please cite this software and the primary Multiwfn papers."
+title: "WaveLedger: Guardrailed and Reproducible Execution and Verification Framework for Wavefunction Analysis"
+version: 0.3.0
 type: software
 authors:
-  - name: "WaveLedger contributors"
+  - family-names: "Yu"
+    given-names: "Tianzhu"
+    affiliation: "Jianghan University"
+  - family-names: "Yan"
+    given-names: "Zhaoxiong"
+    affiliation: "Jianghan University"
+  - family-names: "Li"
+    given-names: "Kejia"
+    affiliation: "Jianghan University"
+  - family-names: "Li"
+    given-names: "Zhikun"
+    affiliation: "Jianghan University"
+  - family-names: "Liu"
+    given-names: "Qifan"
+    affiliation: "Jianghan University"
+  - family-names: "Xu"
+    given-names: "Zhihua"
+    affiliation: "Jianghan University"
 repository-code: "https://github.com/yyttrcchj/WaveLedger"
 license: MIT
 abstract: >-
-  WaveLedger verifies atom identities and provenance across Multiwfn analyses.
-  Its public examples include analytic densities and self-consistent water dimers with an independent atomic-orbital reference.
+  WaveLedger provides a guardrailed, reproducible Python execution and verification
+  framework for Multiwfn real-space wavefunction analysis across single-point workflows
+  and molecular geometry series.

@@ -40,8 +40,8 @@ def verify(directory,binary):
             if len(ids)==2:out[int(idx)]=dict(labels=sorted(order[n-1] for n in ids),rho=float(re.search(r'Density of all electrons:\s*(\S+)',body)[1]))
         hit=[i for i,x in out.items() if x['labels']==[3,4]]
         if len(hit)!=1 or abs(out[hit[0]]['rho']-expected)>1e-7:raise ValueError(f'{label}: raw assignments {out}')
-        from multiwfn_agent.parsers import parse_aim
-        from multiwfn_agent.audit import pair_row
+        from waveledger.parsers import parse_aim
+        from waveledger.audit import pair_row
         result=pair_row(parse_aim((d/'stdout.txt').read_text(errors='replace'),str(d))['summary'],[order.index(k)+1 for k in (3,4)])
         if result['status']!='matched' or result['cp_index']!=hit[0] or result['values']['rho']!=out[hit[0]]['rho']:raise ValueError(f'pair assignment disagreement: {result}')
         if not rows:index=hit[0]

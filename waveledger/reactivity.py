@@ -957,7 +957,7 @@ def run_bdd_workflow(
 
 
 # --------------------------------------------------------------------------- #
-# Minimal CLI (``python -m multiwfn_agent.reactivity molecule.xyz --output-dir D``) #
+# Minimal CLI (``python -m waveledger.reactivity molecule.xyz --output-dir D``) #
 # --------------------------------------------------------------------------- #
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="ORCA/Multiwfn bond dual descriptor (BDD) analysis")
