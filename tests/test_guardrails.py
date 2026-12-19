@@ -600,3 +600,19 @@ def test_orca_optimization_convergence_is_explicit(tmp_path, marker, expected):
     assert parsed.get("optimization_converged") is expected
     if expected is None:
         assert any("no explicit optimization convergence marker" in w for w in parsed["warnings"])
+
+
+def test_orca_unconverged_scf_with_normal_termination_is_rejected(tmp_path):
+    from waveledger import guardrails
+    text = (
+        "| 1> ! r2SCAN-3c TightSCF\n"
+        "Total Charge           Charge          ....    0\n"
+        "Multiplicity           Mult            ....    1\n"
+        "Number of atoms                                .... 2\n"
+        "This wavefunction IS NOT CONVERGED!\n"
+        "****ORCA TERMINATED NORMALLY****\n"
+    )
+    parsed = guardrails._parse_orca_log(text)
+    assert parsed["termination"] == "error"
+    assert parsed["termination_verified"] is False
+    assert any("error termination" in w for w in parsed["warnings"])

@@ -266,9 +266,15 @@ def parse_adch(stdout: str, workdir: str = "", metadata: dict[str, Any] | None =
 def _parse_cpprop(text: str) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
+    reading_hessian_vecs = False
+    hessian_vec_rows: list[list[float]] = []
     for line in text.splitlines():
         header = _CP_HEADER.match(line)
         if header:
+            if current is not None and len(hessian_vec_rows) == 3:
+                current["hessian_eigenvectors"] = hessian_vec_rows
+            reading_hessian_vecs = False
+            hessian_vec_rows = []
             current = {
                 "index": int(header.group(1)),
                 "type": re.sub(r"\s+", "", header.group(2)),
@@ -278,25 +284,60 @@ def _parse_cpprop(text: str) -> list[dict[str, Any]]:
             continue
         if current is None:
             continue
-        label, _, raw = line.strip().partition(":")
-        field = {
-            "Lagrangian kinetic energy G(r)": "G_au",
-            "Potential energy density V(r)": "V_au",
-            "Energy density E(r) or H(r)": "H_au",
-            "Electron localization function (ELF)": "ELF",
-            "Localized orbital locator (LOL)": "LOL",
-            "Sign(lambda2)*rho": "signed_rho_au",
-        }.get(label)
-        if field:
-            current[field] = _number(raw.strip())
-            if current[field] is None:
-                current.setdefault("warnings", []).append(f"Invalid {field} in CPprop.txt")
+        stripped = line.strip()
+        if reading_hessian_vecs:
+            tokens = stripped.split()
+            if len(tokens) == 3:
+                vals = [_number(t) for t in tokens]
+                if all(v is not None for v in vals):
+                    hessian_vec_rows.append([float(v) for v in vals if v is not None])
+                    if len(hessian_vec_rows) == 3:
+                        current["hessian_eigenvectors"] = hessian_vec_rows
+                        reading_hessian_vecs = False
+                    continue
+            reading_hessian_vecs = False
+        if stripped == "Eigenvectors (columns) of Hessian:":
+            reading_hessian_vecs = True
+            hessian_vec_rows = []
             continue
-        if label == "Eigenvalues of Hessian":
-            values = [_number(v) for v in raw.split()]
-            if len(values) == 3 and None not in values:
-                current["hessian_eigenvalues_au"] = values
-            continue
+        label, sep, raw = stripped.partition(":")
+        if sep:
+            field = {
+                "Lagrangian kinetic energy G(r)": "G_au",
+                "Hamiltonian kinetic energy K(r)": "k_r",
+                "Potential energy density V(r)": "V_au",
+                "Energy density E(r) or H(r)": "H_au",
+                "Electron localization function (ELF)": "ELF",
+                "Localized orbital locator (LOL)": "LOL",
+                "Sign(lambda2)*rho": "signed_rho_au",
+                "Norm of gradient is": "norm_of_gradient",
+                "Determinant of Hessian": "det_hessian",
+                "Ellipticity of electron density": "ellipticity",
+                "eta index": "eta_index",
+                "Stiffness": "stiffness",
+                "Density of Alpha electrons": "rho_alpha_au",
+                "Density of Beta electrons": "rho_beta_au",
+                "Spin density of electrons": "spin_density_au",
+                "Reduced density gradient (RDG)": "rdg_au",
+                "Interaction region indicator (IRI)": "iri_au",
+                "ESP from nuclear charges": "esp_nuclear_au",
+                "ESP from electrons": "esp_electronic_au",
+            }.get(label.strip())
+            if field:
+                token = raw.strip().split()[0] if raw.strip() else None
+                current[field] = _number(token)
+                if current[field] is None:
+                    current.setdefault("warnings", []).append(f"Invalid {field} in CPprop.txt")
+                continue
+            if label.strip() == "Total ESP":
+                token = raw.strip().split()[0] if raw.strip() else None
+                current["esp_au"] = _number(token)
+                continue
+            if label.strip() == "Eigenvalues of Hessian":
+                values = [_number(v) for v in raw.split()]
+                if len(values) == 3 and None not in values:
+                    current["hessian_eigenvalues_au"] = values
+                continue
         match = re.match(r"\s*Position \(Bohr\):\s*(.*)$", line, re.I)
         if match:
             values = [_number(value) for value in match.group(1).split()[:3]]
@@ -321,7 +362,155 @@ def _parse_cpprop(text: str) -> list[dict[str, Any]]:
         if match:
             current["atom_pair"] = [int(match.group(1)), int(match.group(2))]
             current["atom_pair_provenance"] = "CPprop.txt:Connected atoms"
+            continue
+        match = re.match(r"\s*Corresponding nucleus:\s*(\d+)\s*\(\s*([A-Za-z]+)\s*\)", line, re.I)
+        if match:
+            current["corresponding_nucleus"] = int(match.group(1))
+            current["corresponding_element"] = match.group(2)
+            continue
+        if re.match(r"\s*Corresponding nucleus:\s*Unknown", line, re.I):
+            current["corresponding_nucleus"] = None
+            current["is_non_nuclear_attractor"] = True
+    if current is not None and len(hessian_vec_rows) == 3 and "hessian_eigenvectors" not in current:
+        current["hessian_eigenvectors"] = hessian_vec_rows
     return records
+
+
+def parse_bpcp(text: str) -> dict[str, Any]:
+    """Parse Multiwfn's ``bpcp.txt`` (exported via topology menu ``-5 -> 9``).
+
+    Extracts all critical point coordinates/types and every traced bond path
+    with arc length ``path_length_bohr``, straight-line endpoint separation
+    ``straight_distance_bohr``, and normalized curvature
+    ``curvature = (L_BP - R_AB) / R_AB``.
+    """
+    cps: list[dict[str, Any]] = []
+    bond_paths: list[dict[str, Any]] = []
+    section: str | None = None
+    current_bp: dict[str, Any] | None = None
+    in_points = False
+
+    cp_row_re = re.compile(
+        rf"^\s*(\d+)\s+({_NUMBER})\s+({_NUMBER})\s+({_NUMBER})\s+(\(3,[+-]?[13]\))(.*)$"
+    )
+    bp_header_re = re.compile(
+        r"Information of bond path corresponding to CP\s+(\d+)\s+\(BCP\s+(\d+)\)", re.I
+    )
+    bp_pt_re = re.compile(
+        rf"^\s*(\d+)\s+({_NUMBER})\s+({_NUMBER})\s+({_NUMBER})\s+({_NUMBER})\s*$"
+    )
+
+    def _finalise_bp(bp: dict[str, Any]) -> None:
+        pts = bp["points_bohr"]
+        if len(pts) >= 2:
+            # Recompute arc length directly from coordinates to avoid truncation rounding
+            arc = sum(math.dist(pts[k], pts[k + 1]) for k in range(len(pts) - 1))
+            straight = math.dist(pts[0], pts[-1])
+            bp["path_length_bohr"] = arc
+            bp["straight_distance_bohr"] = straight
+            bp["curvature"] = (arc - straight) / straight if straight > 1e-12 else 0.0
+        else:
+            bp["path_length_bohr"] = None
+            bp["straight_distance_bohr"] = None
+            bp["curvature"] = None
+        if bp.get("start_atom") is not None and bp.get("end_atom") is not None:
+            bp["atom_pair"] = sorted([bp["start_atom"], bp["end_atom"]])
+        else:
+            bp["atom_pair"] = None
+        bond_paths.append(bp)
+
+    for line in (text or "").splitlines():
+        if "Information of all CPs" in line:
+            section = "cps"
+            continue
+        if "Information of bond paths" in line:
+            section = "paths"
+            continue
+        if section == "cps":
+            m = cp_row_re.match(line)
+            if m:
+                idx = int(m.group(1))
+                xyz = [_number(m.group(2)), _number(m.group(3)), _number(m.group(4))]
+                cp_type = m.group(5)
+                tail = m.group(6).strip()
+                rec: dict[str, Any] = {
+                    "index": idx,
+                    "coordinates_bohr": xyz if all(v is not None for v in xyz) else None,
+                    "type": cp_type,
+                }
+                nuc_m = re.search(r"Nucleus:\s*(\d+)\s*\(\s*([A-Za-z]+)\s*\)", tail)
+                pair_m = re.search(r"(\d+)\s*\(\s*([A-Za-z]+)\s*\)\s*--\s*(\d+)\s*\(\s*([A-Za-z]+)\s*\)", tail)
+                if nuc_m:
+                    rec["nucleus_atom"] = int(nuc_m.group(1))
+                    rec["nucleus_element"] = nuc_m.group(2)
+                    rec["is_nna"] = False
+                elif "Nucleus: Unknown" in tail:
+                    rec["nucleus_atom"] = None
+                    rec["is_nna"] = True
+                elif pair_m:
+                    rec["atom_pair"] = [int(pair_m.group(1)), int(pair_m.group(3))]
+                cps.append(rec)
+            continue
+        if section == "paths":
+            hm = bp_header_re.search(line)
+            if hm:
+                if current_bp is not None:
+                    _finalise_bp(current_bp)
+                current_bp = {
+                    "cp_index": int(hm.group(1)),
+                    "bcp_number": int(hm.group(2)),
+                    "start_cp": None,
+                    "start_atom": None,
+                    "start_is_nna": False,
+                    "end_cp": None,
+                    "end_atom": None,
+                    "end_is_nna": False,
+                    "bcp_point_index": None,
+                    "points_bohr": [],
+                }
+                in_points = False
+                continue
+            if current_bp is None:
+                continue
+            m_start = re.search(r"Starting from \(3,-3\) CP\s+(\d+),\s*corresponding to\s+(NNA|atom\s+(\d+))", line, re.I)
+            if m_start:
+                current_bp["start_cp"] = int(m_start.group(1))
+                if m_start.group(2).upper() == "NNA":
+                    current_bp["start_is_nna"] = True
+                else:
+                    current_bp["start_atom"] = int(m_start.group(3))
+                continue
+            m_end = re.search(r"Ending at \(3,-3\) CP\s+(\d+),\s*corresponding to\s+(NNA|atom\s+(\d+))", line, re.I)
+            if m_end:
+                current_bp["end_cp"] = int(m_end.group(1))
+                if m_end.group(2).upper() == "NNA":
+                    current_bp["end_is_nna"] = True
+                else:
+                    current_bp["end_atom"] = int(m_end.group(3))
+                continue
+            if "Points on the bond path:" in line:
+                in_points = True
+                continue
+            m_note = re.search(r"Note:\s*Point\s+(\d+)\s+corresponds to BCP", line, re.I)
+            if m_note:
+                current_bp["bcp_point_index"] = int(m_note.group(1))
+                in_points = False
+                continue
+            if in_points:
+                pm = bp_pt_re.match(line)
+                if pm:
+                    xyz = [_number(pm.group(2)), _number(pm.group(3)), _number(pm.group(4))]
+                    if all(v is not None for v in xyz):
+                        current_bp["points_bohr"].append([float(v) for v in xyz if v is not None])
+
+    if current_bp is not None:
+        _finalise_bp(current_bp)
+
+    return {
+        "critical_points": cps,
+        "bond_paths": bond_paths,
+        "bond_path_count": len(bond_paths),
+    }
 
 
 def _parse_cps_txt(text: str) -> list[dict[str, Any]]:
@@ -453,6 +642,14 @@ def parse_aim(stdout: str, workdir: str = "") -> dict[str, Any]:
         provenance.append(props_source)
     elif props_source:
         result["warnings"].append(f"Could not read CPprop.txt: {props_source['error']}")
+    bpcp_text, bpcp_source = _read_native(workdir, "bpcp.txt")
+    bpcp_data: dict[str, Any] | None = None
+    if bpcp_text is not None:
+        bpcp_data = parse_bpcp(bpcp_text)
+        if bpcp_source:
+            provenance.append(bpcp_source)
+    elif bpcp_source:
+        result["warnings"].append(f"Could not read bpcp.txt: {bpcp_source['error']}")
     cps = _merge_aim(summaries, native_files, props)
     for cp in cps:
         cp.setdefault("coordinates_bohr", None)
@@ -499,6 +696,17 @@ def parse_aim(stdout: str, workdir: str = "") -> dict[str, Any]:
                     label: sum(cp.get("type") == label for cp in cps)
                     for label in ("(3,-3)", "(3,-1)", "(3,+1)", "(3,+3)")
                 },
+            ),
+            **(
+                {
+                    "bond_paths": [
+                        {k: v for k, v in bp.items() if k != "points_bohr"}
+                        for bp in bpcp_data["bond_paths"]
+                    ],
+                    "bond_path_count": bpcp_data["bond_path_count"],
+                }
+                if bpcp_data is not None
+                else {}
             ),
         }
     )

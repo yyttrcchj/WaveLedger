@@ -10,6 +10,7 @@ therefore test the recipe and the parser, not a numerical result.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -209,6 +210,7 @@ def test_normalize_parameters_defaults_and_validation():
 # --------------------------------------------------------------------------- #
 # End-to-end with a fake Multiwfn
 # --------------------------------------------------------------------------- #
+@pytest.mark.skipif(sys.platform == "win32", reason="PTY execution requires POSIX host")
 def test_analyze_alie_end_to_end(fake_multiwfn, tmp_path):
     binary, wavefunction = fake_multiwfn
     result = alie.analyze_alie(
@@ -269,6 +271,7 @@ def test_analyze_alie_end_to_end(fake_multiwfn, tmp_path):
     assert saved["summary"]["minimum_count"] == 2
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="PTY execution requires POSIX host")
 def test_analyze_alie_without_area_option(fake_multiwfn, tmp_path):
     binary, wavefunction = fake_multiwfn
     result = alie.analyze_alie(
@@ -329,6 +332,7 @@ def test_bad_arguments_and_geometry_only_input(tmp_path):
     assert result["validation"]["ok"] is False
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="PTY execution requires POSIX host")
 def test_unexpected_answers_fail_closed(fake_multiwfn, tmp_path):
     binary, wavefunction = fake_multiwfn
     # A binary that reports the wrong release must be rejected, not parsed.

@@ -2,44 +2,51 @@
 
 All unique off-diagonal atom pairs are exported to JSON. ``bonds=None`` means
 all pairs; a sequence of 1-based pairs selects/reorders the returned bonds.
-The full matrices are retained in each method's ``methods`` mapping.
+The full matrices are retained in each method's ``methods`` mapping, and for
+open-shell wavefunctions all spin-resolved blocks (``alpha``, ``beta``,
+``total``, ``mixed_density``) are parsed strictly and exposed under
+``method_blocks`` without ever confusing the alpha block for the total matrix.
 """
 from __future__ import annotations
 
-import errno
 import json
 import math
-import os
-try:
-    import pty
-except ImportError:  # pragma: no cover - non-POSIX host
-    pty = None  # type: ignore[assignment]
 import re
-import select
 import shutil
-import signal
-import subprocess
 import time
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from . import guardrails, provenance
+from ._pty import (
+    check_binary_pin,
+    normalise_terminal_text as _normalise,
+    resolve_omp_stacksize,
+    run_pty_session,
+)
 from .runner import build_version, resolve_binary, sha256_file
 
 ANALYSIS = "bond_metrics"
 SCHEMA_VERSION = "1.0"
 METHODS = ("mayer", "wiberg", "lbo")
-MATRIX_LABELS = {"mayer": "Bond order matrix", "wiberg": "Bond order matrix", "lbo": "Laplacian bond order matrix"}
+MATRIX_LABELS = {
+    "mayer": "Bond order matrix",
+    "wiberg": "Bond order matrix",
+    "lbo": "Laplacian bond order matrix",
+}
 MAIN_MENU = "Main function menu"
 BOND_MENU = "Bond order analysis"
 MATRIX_PROMPT = "If outputting bond order matrix to bndmat.txt in current folder? (y/n)"
 NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[EeDd][-+]?\d+)?"
 ROW_RE = re.compile(rf"^\s*(\d+)\s+({NUMBER}(?:\s+{NUMBER}){{0,4}})\s*$")
+BLOCK_HEADER_RE = re.compile(r"^\s*\*{2,}\s*(.+?)\s*\*{2,}\s*$")
 
 
-def normalize_bonds(bonds: Sequence[Sequence[int]] | None, atom_count: int | None = None) -> list[list[int]] | None:
+def normalize_bonds(
+    bonds: Sequence[Sequence[int]] | None,
+    atom_count: int | None = None,
+) -> list[list[int]] | None:
     """Validate/canonicalize distinct 1-based pairs; None means all pairs."""
     if bonds is None:
         return None
@@ -63,82 +70,218 @@ def normalize_bonds(bonds: Sequence[Sequence[int]] | None, atom_count: int | Non
     return result
 
 
-def parse_bond_matrix(text: str, atom_count: int, expected_label: str = "Bond order matrix") -> dict[tuple[int, int], float]:
-    """Parse Multiwfn Gaussian-style 5-column frames into off-diagonal pairs."""
-    if expected_label not in text:
-        raise ValueError(f"missing matrix label {expected_label!r}")
-    lines = text.splitlines()
-    start = next(i for i, line in enumerate(lines) if expected_label in line) + 1
-    header, records, dimension, frame = [], {}, None, 0
-    for raw in lines[start:]:
+def _classify_block_header(header_text: str, expected_label: str) -> str | None:
+    """Classify a Multiwfn showmatgau matrix title into a canonical spin block."""
+    lowered = header_text.strip().lower()
+    if "for alpha electrons" in lowered or "for alpha spin" in lowered:
+        return "alpha"
+    if "for beta electrons" in lowered or "for beta spin" in lowered:
+        return "beta"
+    if "for all electrons" in lowered or "all electrons" in lowered or "total delocalization index matrix" in lowered:
+        return "total"
+    if "from mixed density" in lowered:
+        return "mixed_density"
+    if expected_label.lower() in lowered:
+        return "single"
+    return None
+
+
+def _parse_single_matrix_lines(
+    lines: Sequence[str],
+    atom_count: int,
+    block_name: str,
+) -> dict[tuple[int, int], float]:
+    """Parse one 5-column Gaussian-style matrix block into upper-triangular pairs."""
+    header: list[int] = []
+    records: dict[int, dict[int, float]] = {}
+    for raw in lines:
         line = raw.strip()
         if not line or line.startswith("Note"):
-            if records:
-                break
             continue
         fields = line.split()
         if fields and all(re.fullmatch(r"\d+", token) for token in fields):
-            new_header = [int(token) for token in fields]
-            if header:
-                frame += 1
-                if frame * 5 >= atom_count:
-                    break  # next matrix in open-shell output, or EOF
-            header = new_header
+            header = [int(token) for token in fields]
             continue
         match = ROW_RE.match(line)
         if not match or not header:
-            if re.search(rf"\b(?:nan|[-+]?inf(?:inity)?)\b", line, re.I):
-                raise ValueError("non-finite bond order in matrix")
-            raise ValueError(f"unrecognized bndmat.txt line: {line!r}")
+            if re.search(r"\b(?:nan|[-+]?inf(?:inity)?)\b", line, re.I):
+                raise ValueError(f"non-finite bond order in matrix ({block_name})")
+            raise ValueError(f"unrecognized bndmat.txt line in {block_name}: {line!r}")
         row_index = int(match.group(1))
         values = [float(token.replace("D", "E").replace("d", "e")) for token in match.group(2).split()]
         if len(values) > len(header):
-            raise ValueError("matrix row has more values than its column header")
+            raise ValueError(f"matrix row has more values than its column header ({block_name})")
         if any(not math.isfinite(value) for value in values):
-            raise ValueError("non-finite bond order in matrix")
-        records.setdefault(row_index, {}).update(zip(header[:len(values)], values))
+            raise ValueError(f"non-finite bond order in matrix ({block_name})")
+        records.setdefault(row_index, {}).update(zip(header[: len(values)], values))
+
     if not records:
-        raise ValueError("bond order matrix has no numeric rows")
-    dimension = dimension or max(header + list(records))
+        raise ValueError(f"bond order matrix has no numeric rows ({block_name})")
+    all_cols = {col for row_map in records.values() for col in row_map}
+    dimension = max(max(records), max(all_cols) if all_cols else 0)
     if dimension != atom_count or len(records) != atom_count:
-        raise ValueError(f"matrix dimension {dimension}/{len(records)} != atom count {atom_count}")
+        raise ValueError(
+            f"matrix dimension {dimension}/{len(records)} != atom count {atom_count} ({block_name})"
+        )
     if any(row not in records or row not in records[row] for row in range(1, atom_count + 1)):
-        raise ValueError("bond order matrix is incomplete")
-    result = {}
+        raise ValueError(f"bond order matrix is incomplete ({block_name})")
+    result: dict[tuple[int, int], float] = {}
     for i in range(1, atom_count + 1):
         for j in range(i + 1, atom_count + 1):
-            if j not in records[i]:
-                raise ValueError(f"missing matrix entry {i},{j}")
+            if j not in records[i] or i not in records[j]:
+                raise ValueError(f"missing matrix entry {i},{j} ({block_name})")
             a, b = records[i][j], records[j][i]
             if not math.isclose(a, b, rel_tol=1e-10, abs_tol=1e-10):
-                raise ValueError(f"asymmetric bond order matrix entry {i},{j}")
+                raise ValueError(f"asymmetric bond order matrix entry {i},{j} ({block_name})")
             result[(i, j)] = a
     return result
+
+
+def parse_bond_matrix_structured(
+    text: str,
+    atom_count: int,
+    expected_label: str = "Bond order matrix",
+) -> dict[str, Any]:
+    """Strictly parse closed-shell (1-block) or open-shell (4-block) ``bndmat.txt``.
+
+    Multiwfn ``bondorder.f90:266-273`` emits a single ``Bond order matrix`` for
+    restricted closed-shell wavefunctions and four explicitly labelled blocks
+    (``for alpha electrons``, ``for beta electrons``, ``for all electrons``,
+    ``from mixed density``) for unrestricted/ROHF open-shell Mayer and Wiberg
+    calculations, while LBO always emits one ``Laplacian bond order matrix``.
+
+    This parser never silently substitutes the alpha matrix for the total
+    matrix; if spin-resolved blocks are present, ``for all electrons`` is
+    mandatory.
+    """
+    if expected_label.lower() not in text.lower():
+        raise ValueError(f"missing matrix label {expected_label!r}")
+
+    lines = text.splitlines()
+    raw_blocks: list[tuple[str, str, list[str]]] = []
+    current_key: str | None = None
+    current_title: str | None = None
+    current_lines: list[str] = []
+
+    for line in lines:
+        stripped = line.strip()
+        header_match = BLOCK_HEADER_RE.match(stripped)
+        if header_match:
+            title = header_match.group(1).strip()
+            block_key = _classify_block_header(title, expected_label)
+            if block_key is not None:
+                if current_key is not None:
+                    raw_blocks.append((current_key, current_title or "", current_lines))
+                current_key = block_key
+                current_title = title
+                current_lines = []
+                continue
+        elif expected_label.lower() in stripped.lower() and not ROW_RE.match(stripped):
+            block_key = _classify_block_header(stripped, expected_label)
+            if block_key is not None:
+                if current_key is not None:
+                    raw_blocks.append((current_key, current_title or "", current_lines))
+                current_key = block_key
+                current_title = stripped
+                current_lines = []
+                continue
+        if current_key is not None:
+            current_lines.append(line)
+
+    if current_key is not None:
+        raw_blocks.append((current_key, current_title or "", current_lines))
+
+    if not raw_blocks:
+        raise ValueError(f"missing matrix label {expected_label!r}")
+
+    parsed_blocks: dict[str, dict[tuple[int, int], float]] = {}
+    block_labels: dict[str, str] = {}
+    for key, title, block_lines in raw_blocks:
+        canonical_key = "total" if key == "single" else key
+        if canonical_key in parsed_blocks:
+            raise ValueError(f"duplicate bond order matrix block {canonical_key!r}")
+        parsed_blocks[canonical_key] = _parse_single_matrix_lines(block_lines, atom_count, title)
+        block_labels[canonical_key] = title
+
+    is_open_shell = any(k in parsed_blocks for k in ("alpha", "beta", "mixed_density"))
+    if is_open_shell:
+        if "total" not in parsed_blocks:
+            raise ValueError(
+                "open-shell bond order file is missing the required 'for all electrons' total block; "
+                "refusing to substitute alpha/beta component"
+            )
+        if "alpha" not in parsed_blocks or "beta" not in parsed_blocks:
+            raise ValueError(
+                "open-shell bond order file is missing alpha or beta spin component block"
+            )
+    elif "total" not in parsed_blocks:
+        raise ValueError(f"missing total matrix block for {expected_label!r}")
+
+    return {
+        "is_open_shell": is_open_shell,
+        "total": parsed_blocks["total"],
+        "blocks": parsed_blocks,
+        "block_labels": block_labels,
+    }
+
+
+def parse_bond_matrix(
+    text: str,
+    atom_count: int,
+    expected_label: str = "Bond order matrix",
+    *,
+    return_blocks: bool = False,
+) -> dict[tuple[int, int], float] | dict[str, Any]:
+    """Parse Multiwfn Gaussian-style 5-column frames into off-diagonal pairs.
+
+    Returns the total bond-order matrix (``for all electrons`` for open-shell,
+    single matrix for closed-shell/LBO). Pass ``return_blocks=True`` (or call
+    :func:`parse_bond_matrix_structured`) to retrieve all spin-resolved blocks.
+    """
+    structured = parse_bond_matrix_structured(text, atom_count, expected_label)
+    if return_blocks:
+        return structured
+    return structured["total"]
 
 
 def _plan(method: str = "mayer") -> list[tuple[str, str]]:
     """One independent native session per bond-order method."""
     code = {"mayer": "1", "wiberg": "3", "lbo": "8"}[method]
-    completion = ("Done, bond order matrix has been outputted to bndmat.txt" if method == "lbo"
-                  else "Result have been outputted to bndmat.txt")
-    return [(MAIN_MENU, "9"), (BOND_MENU, code), (MATRIX_PROMPT, "y"),
-            (completion, "0"), (MAIN_MENU, "q")]
-
-
-def _normalise(text: str) -> str:
-    text = re.sub(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))", "", text)
-    return re.sub(r"\s+", " ", text.replace("\r", ""))
+    completion = (
+        "Done, bond order matrix has been outputted to bndmat.txt"
+        if method == "lbo"
+        else "Result have been outputted to bndmat.txt"
+    )
+    return [
+        (MAIN_MENU, "9"),
+        (BOND_MENU, code),
+        (MATRIX_PROMPT, "y"),
+        (completion, "0"),
+        (MAIN_MENU, "q"),
+    ]
 
 
 def _settings(threads: int) -> str:
-    return ("; Generated by waveledger.bond_metrics\n"
-            f"  nthreads= {threads}\n  isilent= 1\n"
-            "  iautointgrid= 1\n  bndordthres= 0.05\n")
+    return (
+        "; Generated by waveledger.bond_metrics\n"
+        f"  nthreads= {threads}\n  isilent= 1\n"
+        "  iautointgrid= 1\n  bndordthres= 0.05\n"
+    )
 
 
-def _execute_single(input_path: str | Path, workdir: Path, method: str, threads: int = 8,
-                     timeout: float = 300, binary: str | None = None) -> dict[str, Any]:
-    """Run one method in a fresh absolute-path sandbox with incremental logs."""
+def _execute_single(
+    input_path: str | Path,
+    workdir: Path,
+    method: str,
+    threads: int = 8,
+    timeout: float = 300,
+    binary: str | None = None,
+    *,
+    allow_untested_version: bool = False,
+    allow_custom_binary: bool = False,
+    omp_stacksize: str | None = None,
+) -> dict[str, Any]:
+    """Run one method in a fresh absolute-path sandbox with streaming logs."""
     source, workdir = Path(input_path).resolve(), Path(workdir).expanduser().resolve()
     workdir.mkdir(parents=True, exist_ok=False)
     copied = workdir / source.name
@@ -148,148 +291,160 @@ def _execute_single(input_path: str | Path, workdir: Path, method: str, threads:
     executable = resolve_binary(binary)
     version = build_version(str(executable))
     plan = _plan(method)
-    env = os.environ.copy()
-    env.update(OMP_NUM_THREADS=str(threads), MKL_NUM_THREADS=str(threads),
-               OMP_STACKSIZE="256M", LC_ALL="C", LANG="C", TERM="xterm")
-    env.pop("Multiwfnpath", None)
-    output, errors = bytearray(), bytearray()
     terminal_path = workdir / "terminal.txt"
-    plan_index, exit_code, status = 0, None, "error"
+    stdout_path = workdir / "stdout.txt"
+    stderr_path = workdir / "stderr.txt"
+    stack = resolve_omp_stacksize(omp_stacksize, default="256M")
     started = time.monotonic()
-    master, slave = pty.openpty()
-    try:
-        proc = subprocess.Popen([str(executable), str(copied)], cwd=workdir, env=env,
-                                stdin=slave, stdout=slave, stderr=subprocess.PIPE,
-                                start_new_session=True, close_fds=True)
-    finally:
-        os.close(slave)
-    os.set_blocking(master, False)
-    os.set_blocking(proc.stderr.fileno(), False)
-    search_from, last_output_at = 0, time.monotonic()
-    deadline = started + timeout
 
-    def matched_prompt() -> tuple[str, str, int] | None:
-        text = _normalise(output.decode("utf-8", errors="replace"))
-        if plan_index >= len(plan):
-            return None
-        marker, response = plan[plan_index]
-        position = text.find(_normalise(marker), search_from)
+    def _match_bond_prompt(normalised: str, cursor: int, marker: str) -> int:
+        position = normalised.find(_normalise(marker), cursor)
         if position < 0:
-            return None
-        tail = text[position:]
+            return -1
+        tail = normalised[position:]
         if marker == MATRIX_PROMPT and tail.strip() != _normalise(marker).strip():
-            return None
+            return -1
         if marker == MAIN_MENU and "300 Other functions (Part 3)" not in tail:
-            return None
+            return -1
         if marker == BOND_MENU and "20 Bond order density (BOD) and natural adaptive orbital (NAdO) analyses" not in tail:
-            return None
-        return marker, response, position
+            return -1
+        return position
 
+    def _on_step_sent(marker: str, _response: str, _sent_count: int) -> None:
+        if marker.startswith(("Result have been outputted", "Done, bond order matrix")):
+            matrix = workdir / "bndmat.txt"
+            if not matrix.is_file():
+                raise RuntimeError("native export completion without bndmat.txt")
+            shutil.copy2(matrix, workdir / f"{method}_bndmat.txt")
+
+    exit_code: int | None = None
+    status = "error"
+    plan_index = 0
+    peak_rss_kb: int | None = None
+    runtime_info: dict[str, Any] = {
+        "allow_untested_version": allow_untested_version,
+        "allow_custom_binary": allow_custom_binary,
+        "omp_stacksize": stack,
+    }
     try:
-        while True:
-            now = time.monotonic()
-            if now >= deadline:
-                status = "timeout"
-                break
-            readable, _, _ = select.select([master, proc.stderr.fileno()], [], [], min(0.1, max(0.001, deadline - now)))
-            changed = False
-            if master in readable:
-                try:
-                    chunk = os.read(master, 65536)
-                except OSError as exc:
-                    if exc.errno != errno.EIO:
-                        raise
-                    chunk = b""
-                if chunk:
-                    last_output_at = time.monotonic()
-                    output.extend(chunk)
-                    terminal_path.write_bytes(output)
-                    changed = True
-                elif proc.poll() is not None:
-                    break
-            if proc.stderr.fileno() in readable:
-                chunk = os.read(proc.stderr.fileno(), 65536)
-                if chunk:
-                    last_output_at = time.monotonic()
-                    errors.extend(chunk)
-                    changed = True
-            if not changed and time.monotonic() - last_output_at >= 0.08:
-                match = matched_prompt()
-                if match is not None:
-                    marker, response, position = match
-                    os.write(master, (response + "\n").encode("ascii"))
-                    plan_index += 1
-                    search_from = position + len(_normalise(marker))
-                    last_output_at = time.monotonic()
-                    if marker.startswith(("Result have been outputted", "Done, bond order matrix")):
-                        matrix = workdir / "bndmat.txt"
-                        if not matrix.is_file():
-                            raise RuntimeError("native export completion without bndmat.txt")
-                        shutil.copy2(matrix, workdir / f"{method}_bndmat.txt")
-        if plan_index == len(plan) and status != "timeout":
-            try:
-                exit_code = proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                status = "timeout"
-            else:
-                status = "success" if exit_code == 0 else "error"
-        elif status != "timeout":
+        pty_res = run_pty_session(
+            [str(executable), str(copied)],
+            workdir,
+            plan,
+            timeout=timeout,
+            threads=threads,
+            omp_stacksize=stack,
+            stdout_path=stdout_path,
+            stderr_path=stderr_path,
+            terminal_path=terminal_path,
+            merge_stderr=False,
+            check_version_banner=True,
+            allow_untested_version=allow_untested_version,
+            send_immediately=False,
+            matcher=_match_bond_prompt,
+            on_step_sent=_on_step_sent,
+            wait_timeout=10.0,
+        )
+        exit_code = pty_res["exit_code"]
+        plan_index = pty_res["responses_sent"]
+        peak_rss_kb = pty_res["peak_rss_kb"]
+        if pty_res["observed_version"]:
+            version = dict(version, version=pty_res["observed_version"])
+        pin = check_binary_pin(version["version"], version["binary_sha256"], allow_custom_binary=allow_custom_binary)
+        runtime_info.update(pty_res["version_info"])
+        runtime_info["binary_pinned"] = pin["binary_pinned"]
+        runtime_info["rlimit_stack"] = pty_res.get("rlimit_stack")
+        if pty_res["timed_out"]:
+            status = "timeout"
+        elif plan_index == len(plan) and exit_code == 0:
+            status = "success"
+        else:
             status = "error"
     except Exception as exc:
         status = "error"
-        errors.extend(f"{type(exc).__name__}: {exc}".encode())
-    finally:
-        if proc.poll() is None:
-            try:
-                os.killpg(proc.pid, signal.SIGTERM)
-                proc.wait(timeout=2)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-        if proc.stderr:
-            errors.extend(proc.stderr.read() or b"")
-            proc.stderr.close()
-        os.close(master)
-        (workdir / "stdout.txt").write_bytes(output)
-        (workdir / "stderr.txt").write_bytes(errors)
-        terminal_path.write_bytes(output)
+        existing_err = stderr_path.read_bytes() if stderr_path.is_file() else b""
+        stderr_path.write_bytes(existing_err + f"{type(exc).__name__}: {exc}\n".encode("utf-8"))
+        if not stdout_path.is_file():
+            stdout_path.write_bytes(b"")
+        if not terminal_path.is_file():
+            terminal_path.write_bytes(stdout_path.read_bytes())
+
     return {
-        "status": status, "exit_code": exit_code, "workdir": str(workdir), "method": method,
-        "stdout_path": str(workdir / "stdout.txt"), "stderr_path": str(workdir / "stderr.txt"),
-        "terminal_path": str(terminal_path), "settings_path": str(settings_path),
-        "settings": settings_path.read_text(), "settings_sha256": sha256_file(settings_path),
-        "input_sha256": sha256_file(copied), "version": version, "binary_path": str(executable),
-        "binary_sha256": version["binary_sha256"], "build_fingerprint": version["build_fingerprint"],
-        "command": [str(executable), str(copied)], "responses": [r for _, r in plan],
-        "responses_sent": plan_index, "elapsed_seconds": round(time.monotonic() - started, 6),
+        "status": status,
+        "exit_code": exit_code,
+        "workdir": str(workdir),
+        "method": method,
+        "stdout_path": str(stdout_path),
+        "stderr_path": str(stderr_path),
+        "terminal_path": str(terminal_path),
+        "settings_path": str(settings_path),
+        "settings": settings_path.read_text(encoding="utf-8"),
+        "settings_sha256": sha256_file(settings_path),
+        "input_sha256": sha256_file(copied),
+        "version": version,
+        "binary_path": str(executable),
+        "binary_sha256": version["binary_sha256"],
+        "build_fingerprint": version["build_fingerprint"],
+        "command": [str(executable), str(copied)],
+        "responses": [r for _, r in plan],
+        "responses_sent": plan_index,
+        "elapsed_seconds": round(time.monotonic() - started, 6),
+        "peak_rss_kb": peak_rss_kb,
+        "runtime": runtime_info,
     }
 
 
-def execute_local(input_path: str | Path, workdir: Path, threads: int = 8,
-                  timeout: float = 900, binary: str | None = None) -> dict[str, Any]:
+def execute_local(
+    input_path: str | Path,
+    workdir: Path,
+    threads: int = 8,
+    timeout: float = 900,
+    binary: str | None = None,
+    *,
+    allow_untested_version: bool = False,
+    allow_custom_binary: bool = False,
+    omp_stacksize: str | None = None,
+) -> dict[str, Any]:
     """Run independent Mayer/Wiberg/LBO sessions; retain partial failure evidence."""
     source, workdir = Path(input_path).resolve(), Path(workdir).expanduser().resolve()
     workdir.mkdir(parents=True, exist_ok=False)
     sessions = {}
     for method in METHODS:
-        sessions[method] = _execute_single(source, workdir / method, method, threads=threads,
-                                           timeout=timeout, binary=binary)
+        sessions[method] = _execute_single(
+            source,
+            workdir / method,
+            method,
+            threads=threads,
+            timeout=timeout,
+            binary=binary,
+            allow_untested_version=allow_untested_version,
+            allow_custom_binary=allow_custom_binary,
+            omp_stacksize=omp_stacksize,
+        )
     first = sessions["mayer"]
     required_ok = all(sessions[m]["status"] == "success" for m in ("mayer", "wiberg"))
     status = "success" if required_ok else "error"
     return {
-        "status": status, "exit_code": first["exit_code"], "workdir": str(workdir),
-        "stdout_path": first["stdout_path"], "stderr_path": first["stderr_path"],
-        "terminal_path": first["terminal_path"], "settings_path": first["settings_path"],
-        "settings": first["settings"], "settings_sha256": first["settings_sha256"],
-        "input_sha256": first["input_sha256"], "version": first["version"],
-        "binary_path": first["binary_path"], "binary_sha256": first["binary_sha256"],
-        "build_fingerprint": first["build_fingerprint"], "command": first["command"],
-        "responses": [r for s in sessions.values() for r in s["responses"][:s["responses_sent"]]],
+        "status": status,
+        "exit_code": first["exit_code"],
+        "workdir": str(workdir),
+        "stdout_path": first["stdout_path"],
+        "stderr_path": first["stderr_path"],
+        "terminal_path": first["terminal_path"],
+        "settings_path": first["settings_path"],
+        "settings": first["settings"],
+        "settings_sha256": first["settings_sha256"],
+        "input_sha256": first["input_sha256"],
+        "version": first["version"],
+        "binary_path": first["binary_path"],
+        "binary_sha256": first["binary_sha256"],
+        "build_fingerprint": first["build_fingerprint"],
+        "command": first["command"],
+        "responses": [r for s in sessions.values() for r in s["responses"][: s["responses_sent"]]],
         "responses_sent": sum(s["responses_sent"] for s in sessions.values()),
-        "sessions": sessions, "elapsed_seconds": round(sum(s["elapsed_seconds"] for s in sessions.values()), 6),
+        "sessions": sessions,
+        "elapsed_seconds": round(sum(s["elapsed_seconds"] for s in sessions.values()), 6),
+        "runtime": first.get("runtime"),
     }
 
 
@@ -298,21 +453,38 @@ def _distance_angstrom(md: Mapping[str, Any], i: int, j: int) -> float | None:
     if not coordinates or md.get("coordinates_unit") not in {"angstrom", "bohr"}:
         return None
     factor = 0.529177210903 if md["coordinates_unit"] == "bohr" else 1.0
-    return math.dist(coordinates[3*(i-1):3*i], coordinates[3*(j-1):3*j]) * factor
+    return math.dist(coordinates[3 * (i - 1) : 3 * i], coordinates[3 * (j - 1) : 3 * j]) * factor
 
 
 def _artifact(path: Path, kind: str) -> dict[str, Any]:
-    return {"path": str(path.resolve()), "sha256": sha256_file(path),
-            "bytes": path.stat().st_size, "kind": kind}
+    return {
+        "path": str(path.resolve()),
+        "sha256": sha256_file(path),
+        "bytes": path.stat().st_size,
+        "kind": kind,
+    }
 
 
-def analyze_bond_metrics(input_path: str, upstream_log: str | None = None,
-                         bonds: Sequence[Sequence[int]] | None = None,
-                         threads: int = 8, output_dir: str | None = None) -> dict:
+def analyze_bond_metrics(
+    input_path: str,
+    upstream_log: str | None = None,
+    bonds: Sequence[Sequence[int]] | None = None,
+    threads: int = 8,
+    output_dir: str | None = None,
+    *,
+    binary: str | None = None,
+    timeout: float = 900,
+    allow_untested_version: bool = False,
+    allow_custom_binary: bool = False,
+    omp_stacksize: str | None = None,
+) -> dict:
     """Run Mayer/Wiberg and attempt LBO, returning compact evidence and handles.
 
     Mayer and Wiberg are required for success. LBO is reported independently;
     its failure is an explicit partial result, never fabricated bond orders.
+    For open-shell wavefunctions, ``methods[method]`` contains the total
+    (``for all electrons``) bond orders and ``method_blocks[method]`` preserves
+    all parsed blocks (``alpha``, ``beta``, ``total``, ``mixed_density``).
     """
     if isinstance(threads, bool) or not isinstance(threads, int) or threads < 1:
         raise ValueError("threads must be a positive integer")
@@ -327,19 +499,40 @@ def analyze_bond_metrics(input_path: str, upstream_log: str | None = None,
     requested_pairs = normalize_bonds(bonds, md["atom_count"])
     base = Path(output_dir or (Path.cwd() / "runs")).expanduser().resolve()
     workdir = base / f"bondmetrics-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:10]}"
-    execution = execute_local(source, workdir, threads=threads)
+    execution = execute_local(
+        source,
+        workdir,
+        threads=threads,
+        timeout=timeout,
+        binary=binary,
+        allow_untested_version=allow_untested_version,
+        allow_custom_binary=allow_custom_binary,
+        omp_stacksize=omp_stacksize,
+    )
     result: dict[str, Any] = {
-        "schema_version": SCHEMA_VERSION, "analysis": ANALYSIS, "status": execution["status"],
-        "input_path": str(source), "upstream_log": str(Path(upstream_log).resolve()) if upstream_log else None,
-        "input_metadata": md, "requested_bonds": requested_pairs,
+        "schema_version": SCHEMA_VERSION,
+        "analysis": ANALYSIS,
+        "status": execution["status"],
+        "input_path": str(source),
+        "upstream_log": str(Path(upstream_log).resolve()) if upstream_log else None,
+        "input_metadata": md,
+        "requested_bonds": requested_pairs,
         "selection": "specified" if requested_pairs is not None else "all_unique_pairs",
-        "workdir": execution["workdir"], "stdout_path": execution["stdout_path"],
-        "stderr_path": execution["stderr_path"], "execution": execution,
-        "methods": {}, "bonds": [], "method_status": {m: s["status"] for m, s in execution["sessions"].items()},
+        "workdir": execution["workdir"],
+        "stdout_path": execution["stdout_path"],
+        "stderr_path": execution["stderr_path"],
+        "execution": execution,
+        "is_open_shell": False,
+        "methods": {},
+        "method_blocks": {},
+        "bonds": [],
+        "method_status": {m: s["status"] for m, s in execution["sessions"].items()},
         "warnings": list(md.get("parse_warnings", [])),
-        "menu_paths": {"mayer": [9, 1, "output bndmat.txt=y"],
-                       "wiberg": [9, 3, "output bndmat.txt=y"],
-                       "lbo": [9, 8, "output bndmat.txt=y"]},
+        "menu_paths": {
+            "mayer": [9, 1, "output bndmat.txt=y"],
+            "wiberg": [9, 3, "output bndmat.txt=y"],
+            "lbo": [9, 8, "output bndmat.txt=y"],
+        },
         "limitations": [
             "Bond orders are method-dependent wavefunction indices, not formal integer bond orders.",
             "LBO uses Becke fuzzy space with modified Tian-Lu radii and Multiwfn's adaptive 45 x 302 grid.",
@@ -347,13 +540,23 @@ def analyze_bond_metrics(input_path: str, upstream_log: str | None = None,
             "Matrix entries are printed to 8 decimals; LBO does not replace topology or other bonding evidence.",
         ],
     }
-    matrices, artifacts = {}, []
+    matrices: dict[str, dict[tuple[int, int], float]] = {}
+    structured_by_method: dict[str, dict[str, Any]] = {}
+    artifacts: list[dict[str, Any]] = []
     for method in METHODS:
         session = execution["sessions"][method]
         matrix_path = Path(session["workdir"]) / f"{method}_bndmat.txt"
         if session["status"] == "success" and matrix_path.is_file():
             try:
-                matrices[method] = parse_bond_matrix(matrix_path.read_text(encoding="utf-8"), md["atom_count"], MATRIX_LABELS[method])
+                structured = parse_bond_matrix_structured(
+                    matrix_path.read_text(encoding="utf-8"),
+                    md["atom_count"],
+                    MATRIX_LABELS[method],
+                )
+                structured_by_method[method] = structured
+                matrices[method] = structured["total"]
+                if structured["is_open_shell"]:
+                    result["is_open_shell"] = True
                 artifacts.append(_artifact(matrix_path, "bond_order_matrix"))
             except (OSError, ValueError) as exc:
                 result["method_status"][method] = "error"
@@ -367,27 +570,71 @@ def analyze_bond_metrics(input_path: str, upstream_log: str | None = None,
     pairs = requested_pairs if requested_pairs is not None else [list(pair) for pair in matrices["mayer"]]
     for i, j in pairs:
         values = {method: matrix[(i, j)] for method, matrix in matrices.items()}
-        result["bonds"].append({
-            "atom_i": i, "atom_j": j, "element_i": md["elements"][i-1], "element_j": md["elements"][j-1],
-            "distance_angstrom": _distance_angstrom(md, i, j), "bond_order": values,
+        bond_record: dict[str, Any] = {
+            "atom_i": i,
+            "atom_j": j,
+            "element_i": md["elements"][i - 1],
+            "element_j": md["elements"][j - 1],
+            "distance_angstrom": _distance_angstrom(md, i, j),
+            "bond_order": values,
             "has_negative_component": any(value < 0 for value in values.values()),
-        })
-    result["methods"] = {method: {f"{i}-{j}": value for (i, j), value in matrix.items()} for method, matrix in matrices.items()}
+        }
+        if result["is_open_shell"]:
+            bond_record["spin_blocks"] = {
+                method: {
+                    block_name: block_mat[(i, j)]
+                    for block_name, block_mat in structured_by_method[method]["blocks"].items()
+                }
+                for method in matrices
+            }
+        result["bonds"].append(bond_record)
+    result["methods"] = {
+        method: {f"{i}-{j}": value for (i, j), value in matrix.items()}
+        for method, matrix in matrices.items()
+    }
+    result["method_blocks"] = {
+        method: {
+            "is_open_shell": structured_by_method[method]["is_open_shell"],
+            "blocks": {
+                block_name: {f"{i}-{j}": value for (i, j), value in block_mat.items()}
+                for block_name, block_mat in structured_by_method[method]["blocks"].items()
+            },
+        }
+        for method in matrices
+    }
     for session in execution["sessions"].values():
-        for key, kind in (("stdout_path", "stdout"), ("stderr_path", "stderr"), ("terminal_path", "terminal"), ("settings_path", "settings")):
+        for key, kind in (
+            ("stdout_path", "stdout"),
+            ("stderr_path", "stderr"),
+            ("terminal_path", "terminal"),
+            ("settings_path", "settings"),
+        ):
             artifacts.append(_artifact(Path(session[key]), kind))
     result["artifacts"] = artifacts
     result["version"] = execution["version"]
+    result["binary_path"] = execution["binary_path"]
+    result["binary_sha256"] = execution["binary_sha256"]
+    result["input_sha256"] = execution["input_sha256"]
     result["build_fingerprint"] = execution["build_fingerprint"]
     result["settings_path"] = execution["settings_path"]
     result["settings"] = execution["settings"]
     result["settings_sha256"] = execution["settings_sha256"]
+    result["runtime"] = execution.get("runtime")
     result_path = workdir / "result.json"
-    task = {"analysis": ANALYSIS, "input_path": str(source),
-            "parameters": {"mayer": True, "wiberg": True, "lbo": True, "bonds": requested_pairs},
-            "units": {"bond_order": "dimensionless", "distance": "angstrom"},
-            "menu_paths": result["menu_paths"], "timeout": 900, "threads": threads,
-            "binary_path": execution["binary_path"]}
+    task = {
+        "analysis": ANALYSIS,
+        "input_path": str(source),
+        "parameters": {"mayer": True, "wiberg": True, "lbo": True, "bonds": requested_pairs},
+        "units": {"bond_order": "dimensionless", "distance": "angstrom"},
+        "menu_paths": result["menu_paths"],
+        "timeout": timeout,
+        "threads": threads,
+        "binary_path": execution["binary_path"],
+        "policy": {
+            "allow_untested_version": allow_untested_version,
+            "allow_custom_binary": allow_custom_binary,
+        },
+    }
     manifest_result = dict(result, artifacts=artifacts)
     manifest = provenance.make_manifest(manifest_result, task)
     provenance.write_manifest(workdir / "manifest.json", manifest)

@@ -72,8 +72,9 @@ def _verify(manifest: str) -> dict[str, Any]:
     return result
 
 
-def _citations() -> dict[str, Any]:
-    return {"citations": provenance.citations("adch")}
+def _citations(analysis: str | None = None) -> dict[str, Any]:
+    target = analysis or "all"
+    return {"analysis": target, "citations": provenance.citations(target)}
 
 
 def _module_analysis(module: str, func: str, **kwargs: Any) -> dict[str, Any]:
@@ -138,9 +139,9 @@ if FastMCP is not None:
         return _verify(manifest)
 
     @mcp.tool
-    def citations() -> dict[str, Any]:
+    def citations(analysis: str | None = None) -> dict[str, Any]:
         """Return mandatory Multiwfn and analysis-method citations."""
-        return _citations()
+        return _citations(analysis)
 
     @mcp.tool
     def analyze_alie(file: str, upstream_log: str | None = None, params: dict[str, Any] | None = None,

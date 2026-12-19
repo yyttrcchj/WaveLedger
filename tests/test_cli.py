@@ -362,3 +362,28 @@ def test_invalid_params_and_analysis_exit_nonzero(capsys, monkeypatch):
     with pytest.raises(SystemExit) as exc:
         cli.main(["run", "CO.fch", "--analysis", "unknown"])
     assert exc.value.code != 0
+
+
+def test_cli_run_and_batch_enforce_strict_binary_pin(capsys, monkeypatch, tmp_path):
+    seen_run = {}
+    monkeypatch.setattr(cli.guardrails, "validate_input", lambda *a, **k: {"ok": True, "metadata": {"ok": True}})
+    def fake_exec(*a, **k):
+        seen_run.update(k)
+        return {"status": "success", "workdir": str(tmp_path), "summary": {}}
+    monkeypatch.setattr(cli.executor, "execute", fake_exec)
+    monkeypatch.setattr(cli.provenance, "make_manifest", lambda result, task=None: {})
+    code, _ = invoke(capsys, "run", "CO.fch", "--analysis", "adch", "--output-dir", str(tmp_path))
+    assert code == 0
+    assert seen_run.get("strict_binary_pin") is True
+
+    from waveledger import batch
+    seen_batch = {}
+    def fake_batch(plan_path, **k):
+        seen_batch.update(k)
+        return {"ok": True, "status": "success", "tasks": []}
+    monkeypatch.setattr(batch, "run_batch_from_file", fake_batch)
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text('{"tasks": []}', encoding="utf-8")
+    code_b, _ = invoke(capsys, "batch", str(plan_file))
+    assert code_b == 0
+    assert seen_batch.get("strict_binary_pin") is True

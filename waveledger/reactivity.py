@@ -53,9 +53,9 @@ SCHEMA_VERSION = "1.0"
 ANALYSIS = "bdd"
 
 DEFAULT_METHOD = "B3LYP 6-31G*"
-DEFAULT_ORCA = f"{Path.home()}/software/orca/orca611/orca"
-DEFAULT_MPI_BIN = f"{Path.home()}/software/openmpi/bin"
-DEFAULT_MPI_LIB = f"{Path.home()}/software/openmpi/lib"
+DEFAULT_ORCA = os.environ.get("ORCA_BINARY") or shutil.which("orca") or "orca"
+DEFAULT_MPI_BIN = os.environ.get("OPENMPI_BIN") or ""
+DEFAULT_MPI_LIB = os.environ.get("OPENMPI_LIB") or ""
 
 #: Supported N-state (charge, multiplicity) -> the three vertical states.
 #: N+1 means the system gains one electron (charge minus one); N-1 means it
@@ -426,23 +426,102 @@ def _validate_executable(path: Path, label: str) -> None:
 
 
 def _default_multiwfn() -> str:
-    env = os.environ.get("MULTIWFN_BINARY")
-    if env:
-        return env
-    root = Path(__file__).resolve().parent.parent
-    for candidate in (
-        root / "Multiwfn_2026.12.11_bin_Linux_noGUI" / "Multiwfn_noGUI",
-        root / "build" / "Multiwfn_noGUI",
-    ):
-        if candidate.is_file():
-            return str(candidate)
-    # Fall back to the skill's reference binary path.
-    return f"{Path.home()}/software/multiwfn/Multiwfn_2026.3.27_bin_Linux_noGUI/Multiwfn_noGUI"
+    from .runner import resolve_binary
+
+    return str(resolve_binary())
 
 
-# Multiwfn menu sequences (Multiwfn CDFT module, option 22).  These are copied
-# verbatim from the orca-multiwfn-bdd skill's run_bdd.py so the interactive menu
-# is never hand-retyped.
+def _plan_generate_inputs(
+    method: str,
+    states: Mapping[str, Tuple[int, int]],
+) -> List[Tuple[str, str]]:
+    """Prompt-gated Multiwfn CDFT option 22 plan for ORCA input generation."""
+    n_c, n_m = states["N"]
+    p_c, p_m = states["N+1"]
+    m_c, m_m = states["N-1"]
+    return [
+        ("Main function menu", "22"),
+        ("Choose the quantum chemistry program used in option 1", "-2"),
+        ("Select the program for which the input files will be generated", "2"),
+        ("Generate .wfn files for", "1"),
+        ("Input", method),
+        ("Input the net charge and spin multiplicity for N", f"{n_c} {n_m}"),
+        ("N+1", f"{p_c} {p_m}"),
+        ("N-1", f"{m_c} {m_m}"),
+        ("(y/n)", "n"),
+        ("0 Return", "0"),
+        ("Main function menu", "q"),
+    ]
+
+
+def _plan_bdd() -> List[Tuple[str, str]]:
+    """Prompt-gated Multiwfn CDFT option 22 -> 10 plan for BDD export."""
+    return [
+        ("Main function menu", "22"),
+        ("Calculate bond dual descriptor (BDD)", "10"),
+        ("Do you want to export BDD of all bonds", "y"),
+        ("Exporting finished!", "0"),
+        ("Main function menu", "q"),
+    ]
+
+
+def _plan_cdft() -> List[Tuple[str, str]]:
+    """Prompt-gated Multiwfn CDFT option 22 -> 2 plan for condensed CDFT export."""
+    return [
+        ("Main function menu", "22"),
+        ("Calculate various quantitative indices", "2"),
+        ("0 Return", "0"),
+        ("Main function menu", "q"),
+    ]
+
+
+def _run_multiwfn_pty(
+    command: Sequence[str],
+    workdir: Path,
+    log_path: Path,
+    plan: Sequence[Tuple[str, str]],
+    *,
+    timeout: float = 3600.0,
+    threads: int = 1,
+    allow_untested_version: bool = False,
+    omp_stacksize: Optional[str] = None,
+) -> None:
+    """Execute one Multiwfn CDFT step via the unified prompt-gated PTY driver."""
+    from ._pty import run_pty_session
+
+    mutable_plan = list(plan)
+    try:
+        pty_res = run_pty_session(
+            command,
+            workdir,
+            mutable_plan,
+            timeout=timeout,
+            threads=threads,
+            omp_stacksize=omp_stacksize,
+            stdout_path=log_path,
+            merge_stderr=True,
+            check_version_banner=True,
+            allow_untested_version=allow_untested_version,
+            send_immediately=False,
+        )
+    except RuntimeError as exc:
+        raise BDDError(f"{exc}; see {log_path}") from exc
+    if pty_res["timed_out"]:
+        raise BDDError(
+            f"Multiwfn timed out after {timeout:g}s at prompt "
+            f"{pty_res['responses_sent']}/{len(mutable_plan)}; see {log_path}"
+        )
+    if pty_res["exit_code"] != 0:
+        raise BDDError(
+            f"Multiwfn exited with code {pty_res['exit_code']}; see {log_path}"
+        )
+    if pty_res["responses_sent"] != len(mutable_plan):
+        raise BDDError(
+            f"Multiwfn did not reach all expected CDFT prompts "
+            f"({pty_res['responses_sent']}/{len(mutable_plan)}); see {log_path}"
+        )
+
+
 def _menu_generate_inputs(method: str, states: Mapping[str, Tuple[int, int]]) -> str:
     n_c, n_m = states["N"]
     p_c, p_m = states["N+1"]
@@ -465,14 +544,27 @@ def generate_orca_inputs(
     method: str,
     states: Mapping[str, Tuple[int, int]],
     run: Callable[..., None] = _run,
+    *,
+    allow_untested_version: bool = False,
+    omp_stacksize: Optional[str] = None,
 ) -> None:
     """Use Multiwfn CDFT option 22 to write ``N.inp`` / ``N+1.inp`` / ``N-1.inp``."""
-    run(
-        [str(multiwfn), structure_name],
-        workdir,
-        workdir / "multiwfn_generate.log",
-        input_text=_menu_generate_inputs(method, states),
-    )
+    if run is _run:
+        _run_multiwfn_pty(
+            [str(multiwfn), structure_name],
+            workdir,
+            workdir / "multiwfn_generate.log",
+            _plan_generate_inputs(method, states),
+            allow_untested_version=allow_untested_version,
+            omp_stacksize=omp_stacksize,
+        )
+    else:
+        run(
+            [str(multiwfn), structure_name],
+            workdir,
+            workdir / "multiwfn_generate.log",
+            input_text=_menu_generate_inputs(method, states),
+        )
     missing = [name for name in ("N.inp", "N+1.inp", "N-1.inp") if not (workdir / name).is_file()]
     if missing:
         raise BDDError(f"Multiwfn did not generate expected ORCA inputs: {', '.join(missing)}")
@@ -520,25 +612,59 @@ def run_orca_states(
     return energies
 
 
-def run_multiwfn_bdd(workdir: Path, multiwfn: Path, run: Callable[..., None] = _run) -> None:
-    run(
-        [str(multiwfn), "structure.xyz"],
-        workdir,
-        workdir / "multiwfn_bdd.log",
-        input_text=_MENU_BDD,
-    )
+def run_multiwfn_bdd(
+    workdir: Path,
+    multiwfn: Path,
+    run: Callable[..., None] = _run,
+    *,
+    allow_untested_version: bool = False,
+    omp_stacksize: Optional[str] = None,
+) -> None:
+    if run is _run:
+        _run_multiwfn_pty(
+            [str(multiwfn), "structure.xyz"],
+            workdir,
+            workdir / "multiwfn_bdd.log",
+            _plan_bdd(),
+            allow_untested_version=allow_untested_version,
+            omp_stacksize=omp_stacksize,
+        )
+    else:
+        run(
+            [str(multiwfn), "structure.xyz"],
+            workdir,
+            workdir / "multiwfn_bdd.log",
+            input_text=_MENU_BDD,
+        )
     for name in ("BDD.txt", "BDD_sorted.txt"):
         if not (workdir / name).is_file():
             raise BDDError(f"Multiwfn did not produce {name}")
 
 
-def run_multiwfn_cdft(workdir: Path, multiwfn: Path, run: Callable[..., None] = _run) -> None:
-    run(
-        [str(multiwfn), "structure.xyz"],
-        workdir,
-        workdir / "multiwfn_cdft.log",
-        input_text=_MENU_CDFT,
-    )
+def run_multiwfn_cdft(
+    workdir: Path,
+    multiwfn: Path,
+    run: Callable[..., None] = _run,
+    *,
+    allow_untested_version: bool = False,
+    omp_stacksize: Optional[str] = None,
+) -> None:
+    if run is _run:
+        _run_multiwfn_pty(
+            [str(multiwfn), "structure.xyz"],
+            workdir,
+            workdir / "multiwfn_cdft.log",
+            _plan_cdft(),
+            allow_untested_version=allow_untested_version,
+            omp_stacksize=omp_stacksize,
+        )
+    else:
+        run(
+            [str(multiwfn), "structure.xyz"],
+            workdir,
+            workdir / "multiwfn_cdft.log",
+            input_text=_MENU_CDFT,
+        )
     if not (workdir / "CDFT.txt").is_file():
         raise BDDError("Multiwfn did not produce CDFT.txt")
 

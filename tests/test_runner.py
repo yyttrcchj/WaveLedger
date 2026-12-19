@@ -58,7 +58,10 @@ def fake_multiwfn(tmp_path):
     return binary, source
 
 
-def test_success_is_prompt_gated_and_has_evidence(fake_multiwfn, tmp_path):
+@pytest.mark.skipif(sys.platform == "win32", reason="PTY execution requires POSIX host")
+def test_success_is_prompt_gated_and_has_evidence(fake_multiwfn, tmp_path, monkeypatch):
+    monkeypatch.delenv("OMP_STACKSIZE", raising=False)
+    monkeypatch.delenv("WAVELEDGER_OMP_STACKSIZE", raising=False)
     binary, source = fake_multiwfn
     result = runner.execute(str(source), "adch", {}, binary=str(binary), output_dir=str(tmp_path / "runs"))
     assert result["status"] == "success"
@@ -77,6 +80,7 @@ def test_success_is_prompt_gated_and_has_evidence(fake_multiwfn, tmp_path):
     assert "ENV 1 256M" in Path(result["stdout_path"]).read_text()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="PTY execution requires POSIX host")
 def test_timeout_kills_process_group(tmp_path):
     # A child that would outlive its parent tests group cleanup, not just kill().
     driver = tmp_path / "stuck"
@@ -103,6 +107,7 @@ def test_timeout_kills_process_group(tmp_path):
         os.kill(child_pid, 0)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="PTY execution requires POSIX host")
 def test_zero_exit_without_marker_is_error(fake_multiwfn, tmp_path):
     binary, source = fake_multiwfn
     binary.write_text("#!/usr/bin/env python3\nprint('Version 2026.12.11')\n")
@@ -113,6 +118,7 @@ def test_zero_exit_without_marker_is_error(fake_multiwfn, tmp_path):
     assert result["transcript"]["success_markers_verified"] is False
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="PTY execution requires POSIX host")
 def test_invalid_arguments_and_isolated_runs(fake_multiwfn, tmp_path):
     binary, source = fake_multiwfn
     with pytest.raises(ValueError):
@@ -136,6 +142,8 @@ def test_plans_match_known_analysis_flows():
     aim = [response for _, response in runner._plan("aim", {})]
     assert aim[:5] == ["2", "-11", "1", "3", "2"]
     assert runner._AFTER_SURVEY in aim and "-1" in aim and "4" in aim
+    aim_ex = [response for _, response in runner._plan("aim", {"search_mode": "exhaustive"})]
+    assert aim_ex[:11] == ["2", "-11", "1", "3", "2", "4", "5", "6", "-1", "-9", "7"]
     esp = [response for _, response in runner._plan("esp", {})]
     assert esp == ["12", "0", "1", "2", "8", "-1", "-1", "q"]
 

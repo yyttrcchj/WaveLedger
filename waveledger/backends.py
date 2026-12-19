@@ -20,16 +20,19 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = "1.0"
+_SCRIPT_DIR = Path(os.environ.get("WAVELEDGER_SCRIPT_DIR", Path.home() / "script"))
+_OPENMPI_BIN = os.environ.get("OPENMPI_BIN", str(Path.home() / "software" / "openmpi" / "bin"))
+_OPENMPI_LIB = os.environ.get("OPENMPI_LIB", str(Path.home() / "software" / "openmpi" / "lib"))
 DEFAULT_SCRIPTS = {
-    "orca": Path(f"{Path.home()}/script/orca.sh"),
-    "gaussian": Path(f"{Path.home()}/script/gaussian.pbs"),
-    "xtb": Path(f"{Path.home()}/script/xtb.sh"),
+    "orca": _SCRIPT_DIR / "orca.sh",
+    "gaussian": _SCRIPT_DIR / "gaussian.pbs",
+    "xtb": _SCRIPT_DIR / "xtb.sh",
 }
 SCRIPT_ENV = {"orca": "ORCA_SCRIPT", "gaussian": "Gaussian_SCRIPT", "xtb": "XTB_SCRIPT"}
 DEFAULT_BINARIES = {
-    "orca": f"{Path.home()}/software/orca/orca611/orca",
-    "gaussian": f"{Path.home()}/software/Gaussian/g16/g16",
-    "xtb": f"{Path.home()}/software/xtb-dist/bin/xtb",
+    "orca": os.environ.get("ORCA_BINARY", shutil.which("orca") or str(Path.home() / "software" / "orca" / "orca")),
+    "gaussian": os.environ.get("GAUSSIAN_BINARY", shutil.which("g16") or str(Path.home() / "software" / "gaussian" / "g16")),
+    "xtb": os.environ.get("XTB_BINARY", shutil.which("xtb") or str(Path.home() / "software" / "xtb" / "bin" / "xtb")),
 }
 PATH_BINARY = {"orca": "orca", "gaussian": "g16", "xtb": "xtb"}
 INPUT_SUFFIXES = {
@@ -37,13 +40,13 @@ INPUT_SUFFIXES = {
     "gaussian": {".gjf", ".com"},
     "xtb": {".xyz", ".mol", ".sdf", ".pdb", ".gen", ".vasp", ".poscar", ".coord", ""},
 }
-XTB_PARAMETER_DIR = Path(f"{Path.home()}/software/xtb-dist/share/xtb")
-SCRATCH_HELPER = Path(f"{Path.home()}/script/dft_scratch.sh")
+XTB_PARAMETER_DIR = Path(os.environ.get("XTB_PARAMETER_DIR", Path.home() / "software" / "xtb" / "share" / "xtb"))
+SCRATCH_HELPER = _SCRIPT_DIR / "dft_scratch.sh"
 MAX_STATIC_SCAN_BYTES = 160 * 1024 * 1024
 # One live job per workdir.  ORCA/Gaussian/xTB all write engine state under fixed
 # names in the PBS workdir, so a second concurrent run reads half-written files and
-# aborts (site incident 2026-12-06: 5964-5969 collided and died in GUESS).  Planning
-# therefore refuses a workdir that already holds engine run products or a live claim.
+# aborts.  Planning therefore refuses a workdir that already holds engine run
+# products or a live claim.
 WORKDIR_LOCK_NAME = ".waveledger_job.lock"
 STALE_RUN_PRODUCTS: dict[str, tuple[str, ...]] = {
     "orca": (
@@ -217,11 +220,12 @@ def _script_semantics(backend: str) -> dict[str, Any]:
         },
     }
     if backend == "orca":
+        orca_bin = DEFAULT_BINARIES["orca"]
         common.update({
-            "environment": {"PATH_append": f"{Path.home()}/software/openmpi/bin",
-                            "LD_LIBRARY_PATH_append": f"{Path.home()}/software/openmpi/lib",
-                            "PATH_prepend": f"{Path.home()}/software/orca/orca611"},
-            "engine_command": f"{Path.home()}/software/orca/orca611/orca orca.inp > orca.out",
+            "environment": {"PATH_append": _OPENMPI_BIN,
+                            "LD_LIBRARY_PATH_append": _OPENMPI_LIB,
+                            "PATH_prepend": str(Path(orca_bin).parent)},
+            "engine_command": f"{orca_bin} orca.inp > orca.out",
             "input_argument": None, "input_filename": "orca.inp",
             "output_conventions": {"engine_stdout": "orca.out", "scheduler_log": {"value": None, "established": False, "note": "Unknown until submission; verify scheduler output after job creation"}},
             "notes": ["NP is calculated from PBS_NODEFILE but not used; the engine command is serial."],
@@ -261,7 +265,7 @@ def _requirements(backend: str) -> list[dict[str, Any]]:
     if backend in {"orca", "gaussian"}:
         requirements.append({"name": "scratch_helper", "path": str(SCRATCH_HELPER), "kind": "file", "required": True})
     if backend == "orca":
-        requirements.append({"name": "openmpi_library_directory", "path": f"{Path.home()}/software/openmpi/lib",
+        requirements.append({"name": "openmpi_library_directory", "path": _OPENMPI_LIB,
                              "kind": "directory", "required": True})
     elif backend == "xtb":
         requirements.append({"name": "xtb_parameter_directory", "path": str(XTB_PARAMETER_DIR),

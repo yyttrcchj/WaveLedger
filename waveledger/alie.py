@@ -33,25 +33,26 @@ reaction cross-section.
 from __future__ import annotations
 
 import argparse
-import errno
 import json
 import math
 import os
-try:
-    import pty
-except ImportError:  # pragma: no cover - non-POSIX host
-    pty = None  # type: ignore[assignment]
 import re
-import select
 import shutil
-import signal
-import subprocess
 import time
 import uuid
 from pathlib import Path
 from typing import Any
 
 from . import guardrails
+from ._pty import (
+    PROMPT_PROFILES,
+    VERSION_RE as _VERSION_RE,
+    check_binary_pin,
+    normalise_terminal_text as _normalise,
+    resolve_omp_stacksize,
+    run_pty_session,
+    supported_versions,
+)
 from .provenance import ESP_SURFACE_CITATION, citations, sha256_file, write_manifest
 from .runner import build_version, fingerprint, resolve_binary
 
@@ -59,6 +60,7 @@ BOHR_TO_ANGSTROM = 0.529177210903
 DEFAULT_RHO = 0.001
 DEFAULT_GRID_SPACING_BOHR = 0.25
 EXPECTED_VERSION = "2026.12.11"
+SUPPORTED_VERSIONS = supported_versions()
 
 MENU_PATH: dict[str, Any] = {
     "main": 12,                      # Quantitative molecular surface analysis
@@ -87,6 +89,7 @@ _POST_MENU = "Post-processing menu"
 _ALLOWED_PARAMS = {
     "rho", "surface_isovalue", "grid_spacing_bohr", "timeout", "binary",
     "compute_extrema_areas", "conversion", "claim_use", "allow_approximate",
+    "allow_untested_version", "allow_custom_binary", "omp_stacksize",
 }
 
 LIMITATIONS = [
@@ -131,13 +134,14 @@ def normalize_parameters(params: dict[str, Any] | None) -> dict[str, Any]:
         rho = alias
     spacing = _positive(params, "grid_spacing_bohr", DEFAULT_GRID_SPACING_BOHR)
     timeout = _positive(params, "timeout", 300)
-    for key in ("compute_extrema_areas", "allow_approximate"):
+    for key in ("compute_extrema_areas", "allow_approximate", "allow_untested_version", "allow_custom_binary"):
         if key in params and not isinstance(params[key], bool):
             raise ValueError(f"{key} must be boolean")
     if params.get("conversion") is not None and not isinstance(params["conversion"], (str, os.PathLike)):
         raise ValueError("conversion must be a path")
     if params.get("binary") is not None and not isinstance(params["binary"], (str, os.PathLike)):
         raise ValueError("binary must be a path")
+    omp_stacksize = resolve_omp_stacksize(params.get("omp_stacksize"), default="256M")
     return {
         "rho": rho,
         "grid_spacing_bohr": spacing,
@@ -145,6 +149,9 @@ def normalize_parameters(params: dict[str, Any] | None) -> dict[str, Any]:
         "compute_extrema_areas": params.get("compute_extrema_areas", True),
         "conversion": str(params["conversion"]) if params.get("conversion") else None,
         "binary": str(params["binary"]) if params.get("binary") else None,
+        "allow_untested_version": params.get("allow_untested_version", False),
+        "allow_custom_binary": params.get("allow_custom_binary", False),
+        "omp_stacksize": omp_stacksize,
     }
 
 
@@ -300,18 +307,13 @@ def _environment() -> dict[str, Any]:
     }
 
 
-def _normalise(text: str) -> str:
-    text = re.sub(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))", "", text)
-    return re.sub(r"\s+", " ", text.replace("\r", ""))
-
-
 def _run_pty(
     source: Path,
     workdir: Path,
     settings: dict[str, Any],
     threads: int,
 ) -> dict[str, Any]:
-    """Run the ALIE recipe with the prompt/state-gated PTY driver."""
+    """Run the ALIE recipe via the unified prompt/state-gated PTY driver."""
     executable = resolve_binary(settings.get("binary"))
     copied = workdir / source.name
     shutil.copy2(source, copied)
@@ -323,109 +325,65 @@ def _run_pty(
     (workdir / "settings.ini").write_text(settings_text, encoding="utf-8")
 
     plan = build_plan(settings)
-    plan_index = 0
-    last_response = ""
-    search_from = 0
+    allow_untested = bool(settings.get("allow_untested_version", False))
+    allow_custom = bool(settings.get("allow_custom_binary", False))
+    omp_stacksize = settings.get("omp_stacksize")
     stdout_bytes = bytearray()
     stderr_bytes = bytearray()
     warnings: list[str] = []
-    timed_out = False
     status = "error"
     exit_code: int | None = None
-    proc: subprocess.Popen | None = None
-    master: int | None = None
+    plan_index = 0
+    last_response = ""
+    peak_rss_kb: int | None = None
     started = time.monotonic()
-    deadline = started + settings["timeout"]
-    last_output_at = started
     command = [str(executable), str(copied)]
-    env = os.environ.copy()
-    env.update({
-        "OMP_NUM_THREADS": str(threads),
-        "OMP_STACKSIZE": "256M",
-        "MKL_NUM_THREADS": str(threads),
-        "LC_ALL": "C",
-        "LANG": "C",
-        "TERM": "xterm",
-    })
-    env.pop("Multiwfnpath", None)
+    runtime_info: dict[str, Any] = {
+        "allow_untested_version": allow_untested,
+        "allow_custom_binary": allow_custom,
+        "omp_stacksize": omp_stacksize,
+        "version_pinned": False,
+        "untested_version": False,
+        "binary_pinned": False,
+    }
     try:
-        master, slave = pty.openpty()
-        try:
-            proc = subprocess.Popen(
-                command, cwd=workdir, env=env, stdin=slave, stdout=slave,
-                stderr=subprocess.PIPE, start_new_session=True, close_fds=True,
+        pty_res = run_pty_session(
+            command,
+            workdir,
+            plan,
+            timeout=settings["timeout"],
+            threads=threads,
+            omp_stacksize=omp_stacksize,
+            stdout_path=workdir / "stdout.txt",
+            stderr_path=workdir / "stderr.txt",
+            merge_stderr=False,
+            check_version_banner=True,
+            allow_untested_version=allow_untested,
+        )
+        stdout_bytes = pty_res["stdout_bytes"]
+        stderr_bytes = pty_res["stderr_bytes"]
+        exit_code = pty_res["exit_code"]
+        plan_index = pty_res["responses_sent"]
+        last_response = pty_res["last_response"]
+        peak_rss_kb = pty_res["peak_rss_kb"]
+        vinfo = pty_res["version_info"]
+        runtime_info.update(
+            version_pinned=vinfo["version_pinned"],
+            untested_version=vinfo["untested_version"],
+            profile_version=vinfo["profile_version"],
+            rlimit_stack=pty_res.get("rlimit_stack"),
+        )
+        if vinfo["untested_version"]:
+            warnings.append(
+                f"untested Multiwfn version {pty_res['observed_version']!r} permitted via allow_untested_version=True"
             )
-        finally:
-            os.close(slave)
-        os.set_blocking(master, False)
-        stderr_fd = proc.stderr.fileno()
-        os.set_blocking(stderr_fd, False)
-        with (workdir / "stdout.txt").open("wb") as live_out, (workdir / "stderr.txt").open("wb") as live_err:
-            while True:
-                now = time.monotonic()
-                if now >= deadline:
-                    timed_out = True
-                    break
-                readable, _, _ = select.select([master, stderr_fd], [], [], min(0.1, deadline - now))
-                changed = False
-                if master in readable:
-                    try:
-                        chunk = os.read(master, 65536)
-                    except OSError as exc:
-                        if exc.errno != errno.EIO:
-                            raise
-                        chunk = b""
-                    if chunk:
-                        last_output_at = time.monotonic()
-                        stdout_bytes.extend(chunk)
-                        live_out.write(chunk)
-                        live_out.flush()
-                        changed = True
-                    elif proc.poll() is not None:
-                        break
-                if stderr_fd in readable:
-                    chunk = os.read(stderr_fd, 65536)
-                    if chunk:
-                        last_output_at = time.monotonic()
-                        stderr_bytes.extend(chunk)
-                        live_err.write(chunk)
-                        live_err.flush()
-                        changed = True
-                text = stdout_bytes.decode("utf-8", errors="replace")
-                banner = re.search(r"Version\s+(\d{4}\.\d+\.\d+)", text, re.I)
-                if banner and banner.group(1) not in (EXPECTED_VERSION,"2026.12.11"):
-                    raise RuntimeError(
-                        f"unsupported Multiwfn version {banner.group(1)}; expected {EXPECTED_VERSION} or 2026.12.11")
-                if not changed:
-                    # A quiet interval means Fortran reached its READ statement.
-                    if plan_index < len(plan) and time.monotonic() - last_output_at >= 0.08:
-                        marker, response = plan[plan_index]
-                        normalised = _normalise(text)
-                        position = normalised.find(_normalise(marker), search_from)
-                        if position >= 0:
-                            os.write(master, (response + "\n").encode("ascii"))
-                            plan_index += 1
-                            last_response = response
-                            search_from = position + len(_normalise(marker))
-                            last_output_at = time.monotonic()
-                    continue
-                if plan_index < len(plan):
-                    marker, response = plan[plan_index]
-                    normalised = _normalise(text)
-                    position = normalised.find(_normalise(marker), search_from)
-                    if position >= 0:
-                        os.write(master, (response + "\n").encode("ascii"))
-                        plan_index += 1
-                        last_response = response
-                        search_from = position + len(_normalise(marker))
-        if timed_out:
+        if pty_res["timed_out"]:
             status = "timeout"
             warnings.append(
-                f"watchdog expired after {settings['timeout']:g} s at prompt step {plan_index}/{len(plan)}")
+                f"watchdog expired after {settings['timeout']:g} s at prompt step {plan_index}/{len(plan)}"
+            )
         else:
-            exit_code = proc.wait(timeout=5)
-            text = stdout_bytes.decode("utf-8", errors="replace")
-            normalised = _normalise(text)
+            normalised = _normalise(pty_res["stdout_text"])
             surf_path = workdir / "surfanalysis.txt"
             exported = (
                 "Surface analysis finished!" in normalised
@@ -438,36 +396,20 @@ def _run_pty(
             else:
                 warnings.append(
                     f"completion check failed: exit_code={exit_code}, prompts={plan_index}/{len(plan)}, "
-                    f"extrema_export={exported}")
+                    f"extrema_export={exported}"
+                )
     except Exception as exc:  # operational failure: keep raw evidence
         warnings.append(f"{type(exc).__name__}: {exc}")
     finally:
-        if proc is not None:
-            if proc.poll() is None:
-                try:
-                    os.killpg(proc.pid, signal.SIGTERM)
-                    proc.wait(timeout=2)
-                except (ProcessLookupError, subprocess.TimeoutExpired):
-                    try:
-                        os.killpg(proc.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    proc.wait(timeout=5)
-            if proc.stderr:
-                try:
-                    stderr_bytes.extend(proc.stderr.read() or b"")
-                except OSError:
-                    pass
-                proc.stderr.close()
-        if master is not None:
-            os.close(master)
         (workdir / "stdout.txt").write_bytes(stdout_bytes)
         (workdir / "stderr.txt").write_bytes(stderr_bytes)
 
     stdout = stdout_bytes.decode("utf-8", errors="replace")
-    banner = re.search(r"Version\s+(\d{4}\.\d+\.\d+)", stdout, re.I)
+    banner = _VERSION_RE.search(stdout)
     version = banner.group(1) if banner else "unknown"
     binary_sha = build_version(str(executable))["binary_sha256"]
+    pin = check_binary_pin(version, binary_sha, allow_custom_binary=allow_custom)
+    runtime_info["binary_pinned"] = pin["binary_pinned"]
     return {
         "status": status,
         "exit_code": exit_code,
@@ -482,8 +424,10 @@ def _run_pty(
         "settings_sha256": sha256_file(workdir / "settings.ini"),
         "input_sha256": sha256_file(copied),
         "elapsed_seconds": round(time.monotonic() - started, 6),
+        "peak_rss_kb": peak_rss_kb,
+        "runtime": runtime_info,
         "transcript": {
-            "driver": "alie-pty-prompt-state-machine-v1",
+            "driver": "alie-pty-prompt-state-machine-v2",
             "responses": [response for _, response in plan],
             "responses_sent": plan_index,
             "last_response": last_response,
@@ -685,7 +629,10 @@ def analyze_alie(
             "binary_sha256": result.get("binary_sha256"),
             "binary_bytes": (Path(result["binary_path"]).stat().st_size
                              if result.get("binary_path") else None),
+            "version_pinned": (result.get("runtime") or {}).get("version_pinned"),
+            "binary_pinned": (result.get("runtime") or {}).get("binary_pinned"),
         },
+        "runtime": result.get("runtime"),
         "input": {
             "path": str(source),
             "sha256": sha256_file(source),
@@ -719,6 +666,8 @@ def analyze_alie(
             "policy": {
                 "claim_use": (params or {}).get("claim_use", "quantitative"),
                 "allow_approximate": (params or {}).get("allow_approximate", False),
+                "allow_untested_version": settings["allow_untested_version"],
+                "allow_custom_binary": settings["allow_custom_binary"],
             },
         },
         "settings_sha256": result.get("settings_sha256"),

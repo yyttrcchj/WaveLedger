@@ -28,6 +28,12 @@ def sandbox(monkeypatch, tmp_path):
     backends.SCRATCH_HELPER.write_text("#!/bin/bash\n")
     monkeypatch.setattr(backends, "XTB_PARAMETER_DIR", tmp_path / "xtb-params")
     backends.XTB_PARAMETER_DIR.mkdir()
+    openmpi_bin = tmp_path / "openmpi" / "bin"
+    openmpi_lib = tmp_path / "openmpi" / "lib"
+    openmpi_bin.mkdir(parents=True)
+    openmpi_lib.mkdir(parents=True)
+    monkeypatch.setattr(backends, "_OPENMPI_BIN", str(openmpi_bin))
+    monkeypatch.setattr(backends, "_OPENMPI_LIB", str(openmpi_lib))
     for backend, path in backends.DEFAULT_SCRIPTS.items():
         monkeypatch.setitem(backends.DEFAULT_SCRIPTS, backend, make_script(tmp_path, backend + ".pbs"))
     for backend in backends.DEFAULT_BINARIES:
@@ -39,7 +45,7 @@ def sandbox(monkeypatch, tmp_path):
     original_path_info = backends._path_info
     def fake_path_info(path):
         result = original_path_info(path)
-        if result.get("path") == "/usr/bin/qsub":
+        if str(path) == "/usr/bin/qsub":
             result["found"] = result["executable"] = True
         return result
     monkeypatch.setattr(backends, "_path_info", fake_path_info)

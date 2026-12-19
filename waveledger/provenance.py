@@ -111,9 +111,106 @@ ESP_EVALUATION_CITATION = {
     "source": "Multiwfn vendor citation guide; bibliographic fields confirmed by Crossref",
 }
 
-_METHOD_REFERENCES = {"adch": ADCH_CITATION,
-    "hirshfeld":{"key":"hirshfeld_1977","title":"Bonded-atom fragments for describing molecular charge densities","authors":"F. L. Hirshfeld","year":1977,"doi":"10.1007/BF00549096"},
-    "cm5":{"key":"cm5_2012","title":"Charge Model 5","authors":"A. V. Marenich et al.","year":2012,"doi":"10.1021/ct200866d"}}
+AIM_CITATION = {
+    "key": "bader_1990",
+    "authors": "R. F. W. Bader",
+    "title": "Atoms in Molecules: A Quantum Theory",
+    "journal": "Oxford University Press",
+    "year": 1990,
+    "doi": "10.1093/oso/9780198558651.001.0001",
+    "url": "https://doi.org/10.1093/oso/9780198558651.001.0001",
+    "mandatory": False,
+}
+
+ALIE_CITATION = {
+    "key": "alie_1990",
+    "authors": "P. Sjoberg, J. S. Murray, T. Brinck, and P. Politzer",
+    "title": "Average local ionization energies on the molecular surfaces of aromatic systems as guides to chemical reactivity",
+    "journal": "Canadian Journal of Chemistry",
+    "volume": "68",
+    "pages": "1440-1443",
+    "year": 1990,
+    "doi": "10.1139/v90-220",
+    "url": "https://doi.org/10.1139/v90-220",
+    "mandatory": False,
+}
+
+LBO_CITATION = {
+    "key": "lbo_2013",
+    "authors": "Tian Lu and Feiwu Chen",
+    "title": "Bond Order Analysis Based on the Laplacian of Electron Density in Fuzzy Overlap Space",
+    "journal": "Journal of Physical Chemistry A",
+    "volume": "117",
+    "pages": "3100-3108",
+    "year": 2013,
+    "doi": "10.1021/jp4010345",
+    "url": "https://doi.org/10.1021/jp4010345",
+    "mandatory": False,
+}
+
+MAYER_CITATION = {
+    "key": "mayer_1983",
+    "authors": "I. Mayer",
+    "title": "Charge, bond order and valence in the ab initio SCF theory",
+    "journal": "Chemical Physics Letters",
+    "volume": "97",
+    "pages": "270-274",
+    "year": 1983,
+    "doi": "10.1016/0009-2614(83)80005-0",
+    "url": "https://doi.org/10.1016/0009-2614(83)80005-0",
+    "mandatory": False,
+}
+
+IGMH_CITATION = {
+    "key": "igmh_2022",
+    "authors": "Tian Lu and Qinxue Chen",
+    "title": "Visualization analysis of noncovalent interactions using IGMH",
+    "journal": "Journal of Computational Chemistry",
+    "volume": "43",
+    "pages": "539-555",
+    "year": 2022,
+    "doi": "10.1002/jcc.26812",
+    "url": "https://doi.org/10.1002/jcc.26812",
+    "mandatory": False,
+}
+
+IRI_CITATION = {
+    "key": "iri_2021",
+    "authors": "Tian Lu and Qinxue Chen",
+    "title": "Interaction Region Indicator (IRI): A Simple Real Space Function Clearly Revealing Both Chemical Bonds and Weak Interactions",
+    "journal": "Chemistry-Methods",
+    "volume": "1",
+    "pages": "231-239",
+    "year": 2021,
+    "doi": "10.1002/cmtd.202100007",
+    "url": "https://doi.org/10.1002/cmtd.202100007",
+    "mandatory": False,
+}
+
+CDFT_CITATION = {
+    "key": "cdft_2022",
+    "authors": "Tian Lu and Qinxue Chen",
+    "title": "Realization of Conceptual Density Functional Theory and Information-Theoretic Approach in Multiwfn Program",
+    "journal": "Conceptual Density Functional Theory (Wiley-VCH)",
+    "pages": "631-647",
+    "year": 2022,
+    "doi": "10.1002/9783527829941.ch31",
+    "url": "https://doi.org/10.1002/9783527829941.ch31",
+    "mandatory": False,
+}
+
+_METHOD_REFERENCES: dict[str, list[dict[str, Any]]] = {
+    "adch": [ADCH_CITATION],
+    "hirshfeld": [{"key": "hirshfeld_1977", "title": "Bonded-atom fragments for describing molecular charge densities", "authors": "F. L. Hirshfeld", "year": 1977, "doi": "10.1007/BF00549096"}],
+    "cm5": [{"key": "cm5_2012", "title": "Charge Model 5", "authors": "A. V. Marenich et al.", "year": 2012, "doi": "10.1021/ct200866d"}],
+    "aim": [AIM_CITATION],
+    "esp": [ESP_SURFACE_CITATION, ESP_EVALUATION_CITATION],
+    "alie": [ESP_SURFACE_CITATION, ALIE_CITATION],
+    "bond_metrics": [MAYER_CITATION, LBO_CITATION],
+    "igmh": [IGMH_CITATION],
+    "iri": [IRI_CITATION],
+    "bdd": [CDFT_CITATION],
+}
 
 _UNITS = {
     "grid_spacing_bohr": "bohr",
@@ -207,12 +304,27 @@ def _environment() -> dict[str, Any]:
 
 
 def citations(analysis: str | None = None) -> list[dict[str, Any]]:
-    """Return independent copies of mandatory and applicable method citations."""
+    """Return independent copies of mandatory and applicable method citations.
+
+    Pass ``analysis="all"`` to return mandatory Multiwfn citations together
+    with all unique method-specific citations supported by WaveLedger.
+    """
     records = [dict(item) for item in MULTIWFN_CITATIONS]
-    if analysis and analysis.lower() in _METHOD_REFERENCES:
-        records.append(dict(_METHOD_REFERENCES[analysis.lower()]))
-    if analysis and analysis.lower() == "esp":
-        records.extend(dict(item) for item in (ESP_SURFACE_CITATION, ESP_EVALUATION_CITATION))
+    seen_keys = {item["key"] for item in records}
+    if not analysis:
+        return records
+    key = analysis.strip().lower()
+    if key == "all":
+        for ref_list in _METHOD_REFERENCES.values():
+            for item in ref_list:
+                if item["key"] not in seen_keys:
+                    records.append(dict(item))
+                    seen_keys.add(item["key"])
+        return records
+    for item in _METHOD_REFERENCES.get(key, []):
+        if item["key"] not in seen_keys:
+            records.append(dict(item))
+            seen_keys.add(item["key"])
     return records
 
 
@@ -228,7 +340,12 @@ def _input_record(result: Mapping[str, Any], task: Mapping[str, Any]) -> dict[st
     if metadata is None:
         try:
             from .guardrails import inspect_wavefunction
-            metadata = inspect_wavefunction(path)
+            metadata = inspect_wavefunction(
+                path,
+                sidecar=task.get("sidecar"),
+                upstream_log=task.get("upstream_log"),
+                conversion=task.get("conversion"),
+            )
         except (ImportError, OSError, ValueError):
             metadata = {}
     record["metadata"] = _json_safe(metadata)
@@ -375,7 +492,25 @@ def make_manifest(result: Mapping[str, Any], task: Mapping[str, Any] | None = No
             "binary_path": binary_record["path"],
             "binary_sha256": binary_record["sha256"],
             "binary_bytes": binary_record["bytes"],
+            **(
+                {
+                    "version_pinned": result["runtime"].get("version_pinned"),
+                    "binary_pinned": result["runtime"].get("binary_pinned"),
+                }
+                if isinstance(result.get("runtime"), Mapping)
+                else {}
+            ),
         },
+        **(
+            {"runtime": _json_safe(result["runtime"], "runtime")}
+            if isinstance(result.get("runtime"), Mapping)
+            else {}
+        ),
+        **(
+            {"timing": _json_safe(result["timing"], "timing")}
+            if isinstance(result.get("timing"), Mapping)
+            else {}
+        ),
         "input": input_record,
         "task": normalized_task,
         "settings_sha256": observed_settings_hash,

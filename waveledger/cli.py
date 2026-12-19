@@ -10,7 +10,6 @@ import inspect as _pyinspect
 import json
 import math
 import os
-import os
 import sys
 from enum import Enum
 from pathlib import Path
@@ -191,6 +190,20 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             ]
         return {"status": "error", "error": "input validation failed",
                 "validation": _compact(validation)}, 2
+    allow_untested = bool(getattr(args, "allow_untested_version", False))
+    allow_custom = bool(getattr(args, "allow_custom_binary", False))
+    omp_stacksize = getattr(args, "omp_stacksize", None)
+    if allow_untested:
+        parameters["allow_untested_version"] = True
+    if allow_custom:
+        parameters["allow_custom_binary"] = True
+    if omp_stacksize is not None:
+        parameters["omp_stacksize"] = omp_stacksize
+    policy = _policy(getattr(args, "allow_unverified", False))
+    if allow_untested:
+        policy["allow_untested_version"] = True
+    if allow_custom:
+        policy["allow_custom_binary"] = True
     task = {
         "analysis": args.analysis,
         "input_path": input_path,
@@ -198,7 +211,7 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "timeout": args.timeout,
         "threads": args.threads,
         "binary_path": getattr(args, "binary", None),
-        "policy": _policy(getattr(args, "allow_unverified", False)),
+        "policy": policy,
     }
     if sidecar is not None:
         task["sidecar"] = str(sidecar)
@@ -215,6 +228,7 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             output_dir=getattr(args, "output_dir", None),
             binary=getattr(args, "binary", None), metadata=validation.get("metadata"),
             allow_unverified=bool(getattr(args, "allow_unverified", False)),
+            strict_binary_pin=True,
         )
     except Exception as exc:  # stable machine-readable CLI boundary
         return {"status": "error", "error": f"{type(exc).__name__}: {exc}", "task": task}, 1
@@ -224,7 +238,12 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     try:
         if provenance is None:
             raise RuntimeError("provenance module is not installed")
-        manifest = provenance.make_manifest(result, task=task)
+        manifest_source = (
+            dict(result, input_metadata=validation.get("metadata"))
+            if validation.get("metadata") is not None and "input_metadata" not in result
+            else result
+        )
+        manifest = provenance.make_manifest(manifest_source, task=task)
         _write_json(workdir / "manifest.json", manifest)
         _write_json(workdir / "result.json", result)
     except (OSError, ValueError, TypeError, RuntimeError) as exc:
@@ -271,25 +290,85 @@ def _load_manifest(path: str) -> dict[str, Any]:
 
 
 def _replay(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    extended = {"alie", "bond_metrics", "igmh", "iri"}
     try:
         manifest = _load_manifest(args.manifest)
         task = manifest.get("task")
         if not isinstance(task, dict):
             raise ValueError("manifest has no task object")
         analysis = task.get("analysis")
-        if analysis not in ANALYSES:
-            raise ValueError(f"manifest analysis must be one of {', '.join(ANALYSES)}")
+        if analysis not in ANALYSES and analysis not in extended:
+            raise ValueError(
+                f"manifest analysis must be one of {', '.join(ANALYSES + tuple(sorted(extended)))}"
+            )
         input_path = task.get("input_path")
         parameters = task.get("parameters", {})
         if not isinstance(input_path, str) or not isinstance(parameters, dict):
             raise ValueError("manifest task has invalid input_path or parameters")
-        _validate_parameter_keys(analysis, parameters)
         timeout = task.get("timeout", 300)
         threads = task.get("threads", 1)
-        if not isinstance(timeout, int) or timeout < 1 or not isinstance(threads, int) or threads < 1:
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or timeout <= 0
+            or isinstance(threads, bool)
+            or not isinstance(threads, int)
+            or threads < 1
+        ):
             raise ValueError("manifest has invalid timeout or threads")
         binary = task.get("binary_path")
         policy = task.get("policy") or {}
+
+        if analysis in extended:
+            upstream_log = task.get("upstream_log") or policy.get("upstream_log")
+            if analysis == "alie":
+                handler = _load_analysis("alie", "analyze_alie")
+                alie_params = dict(parameters)
+                if binary:
+                    alie_params["binary"] = binary
+                alie_params["timeout"] = timeout
+                result = handler(
+                    input_path,
+                    upstream_log=upstream_log,
+                    params=alie_params,
+                    threads=threads,
+                    output_dir=args.output_dir,
+                )
+            elif analysis == "bond_metrics":
+                handler = _load_analysis("bond_metrics", "analyze_bond_metrics")
+                result = handler(
+                    input_path,
+                    upstream_log=upstream_log,
+                    bonds=parameters.get("bonds"),
+                    threads=threads,
+                    output_dir=args.output_dir,
+                    binary=binary,
+                    timeout=timeout,
+                    allow_untested_version=bool(policy.get("allow_untested_version", False)),
+                    allow_custom_binary=bool(policy.get("allow_custom_binary", False)),
+                )
+            else:
+                handler = _load_analysis("igmh", "analyze_igmh" if analysis == "igmh" else "analyze_iri")
+                igmh_params = {
+                    k: v for k, v in parameters.items()
+                    if k in {"grid_quality", "grid_spacing_bohr", "dg_threshold", "export_scatter", "omp_stacksize"}
+                }
+                igmh_params["timeout"] = timeout
+                if binary:
+                    igmh_params["binary"] = binary
+                result = handler(
+                    input_path,
+                    fragments=parameters.get("fragments") if analysis == "igmh" else None,
+                    upstream_log=upstream_log,
+                    params=igmh_params,
+                    threads=threads,
+                    output_dir=args.output_dir,
+                )
+            if isinstance(result, dict):
+                result["replayed_from"] = str(Path(args.manifest).resolve())
+            return _finalise_analysis(result, args.output_dir)
+
+        _validate_parameter_keys(analysis, parameters)
         prov_kwargs, unsupported = _provenance_kwargs(
             guardrails.validate_input,
             {"sidecar": task.get("sidecar"), "upstream_log": task.get("upstream_log"), "conversion": task.get("conversion")},
@@ -354,13 +433,14 @@ def _verify(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
 
 
 def _cite(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    analysis = getattr(args, "analysis", None) or "all"
     try:
         if provenance is None:
             raise RuntimeError("provenance module is not installed")
-        citations = provenance.citations("adch")
+        citations = provenance.citations(analysis)
     except AttributeError:
         citations = list(provenance.MULTIWFN_CITATIONS) + [provenance.ADCH_CITATION]
-    return {"citations": citations}, 0
+    return {"analysis": analysis, "citations": citations}, 0
 
 
 def _doctor(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
@@ -519,10 +599,165 @@ def _bdd(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     return _finalise_analysis(result, str(args.workdir))
 
 
+def _load_geometry_angstrom(path: str) -> tuple[list[str], list[list[float]]]:
+    """Load elements and Angstrom coordinates from XYZ, JSON, or wavefunction files."""
+    p = Path(path).expanduser().resolve()
+    if not p.is_file():
+        raise FileNotFoundError(f"structure file not found: {p}")
+    suffix = p.suffix.lower()
+    if suffix == ".xyz":
+        lines = [line.strip() for line in p.read_text(encoding="utf-8").splitlines()]
+        if len(lines) < 3:
+            raise ValueError(f"invalid XYZ file: {p}")
+        n = int(lines[0].split()[0])
+        elems, pts = [], []
+        for line in lines[2 : 2 + n]:
+            fields = line.split()
+            elems.append(fields[0].capitalize())
+            pts.append([float(fields[1]), float(fields[2]), float(fields[3])])
+        if len(elems) != n:
+            raise ValueError(f"truncated XYZ file: {p}")
+        return elems, pts
+    if suffix == ".json":
+        obj = _json_loads(p.read_text(encoding="utf-8"))
+        coords = obj.get("coordinates_angstrom", obj.get("coordinates"))
+        elems = obj.get("elements")
+        if not elems or coords is None:
+            raise ValueError(f"JSON structure requires 'elements' and 'coordinates_angstrom': {p}")
+        if coords and not isinstance(coords[0], list):
+            coords = [coords[3 * i : 3 * i + 3] for i in range(len(elems))]
+        return [str(e).capitalize() for e in elems], [[float(v) for v in row] for row in coords]
+    md = guardrails.inspect_wavefunction(p)
+    if not md.get("ok") or not md.get("elements") or not md.get("coordinates"):
+        raise ValueError(f"could not extract geometry from wavefunction {p}: {md.get('errors')}")
+    factor = guardrails.BOHR_TO_ANGSTROM if md.get("coordinates_unit") == "bohr" else 1.0
+    flat = md["coordinates"]
+    pts = [[flat[3 * i + k] * factor for k in range(3)] for i in range(len(md["elements"]))]
+    return list(md["elements"]), pts
+
+
+def _correspond(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    try:
+        from . import correspondence
+        path_json = getattr(args, "path_json", None)
+        if path_json:
+            payload = _json_loads(Path(path_json).read_text(encoding="utf-8"))
+            frames = payload.get("frames", payload) if isinstance(payload, dict) else payload
+            report = correspondence.track_path_correspondence(
+                frames,
+                tau_margin=float(getattr(args, "tau_margin", 0.05)),
+                fail_closed=bool(getattr(args, "fail_closed", False)),
+            )
+            return _compact(report), 0 if report.get("ok") else 1
+        file_a = getattr(args, "file_a", None)
+        file_b = getattr(args, "file_b", None)
+        if not file_a or not file_b:
+            return {"status": "error", "error": "provide FILE_A FILE_B or --path-json PATH"}, 2
+        elems_a, pts_a = _load_geometry_angstrom(file_a)
+        elems_b, pts_b = _load_geometry_angstrom(file_b)
+        tracked_pairs = _json_loads(args.tracked_pairs) if getattr(args, "tracked_pairs", None) else None
+        tracked_frags = _json_loads(args.tracked_fragments) if getattr(args, "tracked_fragments", None) else None
+        report = correspondence.solve_global_correspondence(
+            elems_a, pts_a, elems_b, pts_b,
+            tol=float(getattr(args, "tol", 1e-2)),
+            tracked_pairs=tracked_pairs,
+            tracked_fragments=tracked_frags,
+            fail_on_symmetry_degeneracy=bool(getattr(args, "fail_on_symmetry", False)),
+        )
+        return _compact(report), 0 if report.get("ok") else 1
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 2
+    except Exception as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 1
+
+
+def _topology_audit(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    try:
+        from . import topology
+        expected_chi = None if getattr(args, "no_poincare_hopf", False) else int(getattr(args, "expected_chi", 1))
+        series_json = getattr(args, "series_json", None)
+        if series_json:
+            payload = _json_loads(Path(series_json).read_text(encoding="utf-8"))
+            frames = payload.get("frames", payload) if isinstance(payload, dict) else payload
+            report = topology.track_topology_series(frames, expected_chi=expected_chi)
+            return _compact(report), 0 if report.get("ok") else 1
+        manifest = getattr(args, "manifest", None)
+        if not manifest:
+            return {"status": "error", "error": "provide MANIFEST or --series-json PATH"}, 2
+        report = topology.audit_manifest_topology(
+            manifest,
+            expected_chi=expected_chi,
+            nna_threshold_bohr=float(getattr(args, "nna_threshold_bohr", 0.1)),
+        )
+        return _compact(report), 0 if report.get("ok") else 1
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 2
+    except Exception as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 1
+
+
+def _batch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    try:
+        from . import batch
+        report = batch.run_batch_from_file(
+            args.plan,
+            workers=int(args.workers),
+            threads=int(args.threads),
+            resume=bool(getattr(args, "resume", False)),
+            omp_stacksize=str(getattr(args, "omp_stacksize", "512M")),
+            output_dir=getattr(args, "output_dir", None),
+            binary=getattr(args, "binary", None),
+            allow_untested_version=True if getattr(args, "allow_untested_version", False) else None,
+            allow_custom_binary=True if getattr(args, "allow_custom_binary", False) else None,
+            strict_binary_pin=True,
+        )
+        return _compact(report), 0 if report.get("ok") else 1
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 2
+    except Exception as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 1
+
+
+def _series_cmd(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    try:
+        from . import series
+        report = series.from_files(args.plan, args.records)
+        return _compact(report), 0 if report.get("ok") else 1
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 2
+    except Exception as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 1
+
+
+def _cross_verify(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    try:
+        from . import density_engine
+        report = density_engine.cross_verify_aim_manifest(
+            args.manifest,
+            wavefunction_path=getattr(args, "wavefunction", None),
+            pos_tol_bohr=float(getattr(args, "pos_tol_bohr", 1e-4)),
+            rho_tol=float(getattr(args, "rho_tol", 1e-6)),
+            lap_tol=float(getattr(args, "lap_tol", 1e-5)),
+        )
+        return _compact(report), 0 if report.get("ok") else 1
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 2
+    except Exception as exc:
+        return {"status": "error", "error": f"{type(exc).__name__}: {exc}"}, 1
+
+
+def _mcp_cmd(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    from . import mcp_server
+    if mcp_server.mcp is None:
+        return {"status": "error", "error": "FastMCP is not installed; install waveledger[mcp]"}, 1
+    mcp_server.main()
+    return {"status": "success"}, 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="waveledger",
-        description="Validated, reproducible Multiwfn analyses (ADCH, AIM, ESP).",
+        description="Validated, reproducible Multiwfn analyses, topology audits, correspondence, and parallel batching.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     inspect_parser = sub.add_parser("inspect", help="inspect wavefunction metadata without running Multiwfn")
@@ -542,6 +777,9 @@ def _parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--binary", metavar="PATH")
     run_parser.add_argument("--output-dir", metavar="PATH")
     run_parser.add_argument("--allow-unverified", action="store_true")
+    run_parser.add_argument("--allow-untested-version", action="store_true")
+    run_parser.add_argument("--allow-custom-binary", action="store_true")
+    run_parser.add_argument("--omp-stacksize", metavar="SIZE", help="OpenMP stack size (e.g. 512M)")
     run_parser.add_argument("--sidecar", metavar="PATH", help="engine JSON export for a same-run integrity cross-check")
     run_parser.add_argument("--upstream-log", metavar="PATH", help="ORCA .out / Gaussian .log used to bind method provenance")
     run_parser.add_argument("--conversion", metavar="PATH", help="conversion.sha256/.json record for ORCA/Gaussian exports")
@@ -559,7 +797,8 @@ def _parser() -> argparse.ArgumentParser:
     verify_parser.add_argument("--json", action="store_true", help="emit compact JSON (default)")
     verify_parser.set_defaults(handler=_verify)
 
-    cite_parser = sub.add_parser("cite", help="print mandatory Multiwfn citations")
+    cite_parser = sub.add_parser("cite", help="print mandatory Multiwfn and method citations")
+    cite_parser.add_argument("--analysis", default="all", help="analysis name or 'all' (default: all)")
     cite_parser.set_defaults(handler=_cite)
 
     doctor_parser = sub.add_parser("doctor", help="check Python, dependencies and Multiwfn binary")
@@ -607,6 +846,59 @@ def _parser() -> argparse.ArgumentParser:
     bdd_parser.add_argument("--top-n", dest="top_n", type=_positive_int, default=5)
     bdd_parser.add_argument("--json", action="store_true")
     bdd_parser.set_defaults(handler=_bdd)
+
+    corr_parser = sub.add_parser("correspond", help="symmetry/chirality-aware atom correspondence solver (Mode A global / Mode B path)")
+    corr_parser.add_argument("file_a", nargs="?", metavar="FILE_A")
+    corr_parser.add_argument("file_b", nargs="?", metavar="FILE_B")
+    corr_parser.add_argument("--tol", type=float, default=1e-2, help="SO(3) RMSD tolerance in Angstrom")
+    corr_parser.add_argument("--tracked-pairs", metavar="JSON", help="tracked 1-based pairs to audit for symmetry degeneracy")
+    corr_parser.add_argument("--tracked-fragments", metavar="JSON", help="tracked 1-based fragments to audit for symmetry degeneracy")
+    corr_parser.add_argument("--fail-on-symmetry", action="store_true")
+    corr_parser.add_argument("--path-json", metavar="PATH", help="JSON frame sequence for Mode B path tracking")
+    corr_parser.add_argument("--tau-margin", type=float, default=0.05, help="runner-up RMSD uniqueness margin (Angstrom)")
+    corr_parser.add_argument("--fail-closed", action="store_true")
+    corr_parser.add_argument("--json", action="store_true")
+    corr_parser.set_defaults(handler=_correspond)
+
+    topo_parser = sub.add_parser("topology-audit", help="QTAIM stationarity, Poincare-Hopf completeness, NNA, and catastrophe tracker")
+    topo_parser.add_argument("manifest", nargs="?", metavar="MANIFEST")
+    topo_parser.add_argument("--expected-chi", type=int, default=1)
+    topo_parser.add_argument("--no-poincare-hopf", action="store_true")
+    topo_parser.add_argument("--nna-threshold-bohr", type=float, default=0.1)
+    topo_parser.add_argument("--series-json", metavar="PATH", help="ordered AIM frame series JSON for Layer 3 catastrophe tracking")
+    topo_parser.add_argument("--json", action="store_true")
+    topo_parser.set_defaults(handler=_topology_audit)
+
+    batch_parser = sub.add_parser("batch", help="two-level (W, T) parallel batch scheduler with verified content-addressed resume")
+    batch_parser.add_argument("plan", metavar="PLAN")
+    batch_parser.add_argument("--workers", type=_positive_int, default=1, metavar="W")
+    batch_parser.add_argument("--threads", type=_positive_int, default=1, metavar="T")
+    batch_parser.add_argument("--resume", action="store_true", help="reuse verified content-addressed cached manifests")
+    batch_parser.add_argument("--omp-stacksize", default="512M", metavar="SIZE")
+    batch_parser.add_argument("--output-dir", metavar="PATH")
+    batch_parser.add_argument("--binary", metavar="PATH")
+    batch_parser.add_argument("--allow-untested-version", action="store_true")
+    batch_parser.add_argument("--allow-custom-binary", action="store_true")
+    batch_parser.add_argument("--json", action="store_true")
+    batch_parser.set_defaults(handler=_batch)
+
+    series_parser = sub.add_parser("series", help="verify a distance/angle/dihedral/coordinate series against a plan")
+    series_parser.add_argument("plan", metavar="PLAN")
+    series_parser.add_argument("records", metavar="RECORDS")
+    series_parser.add_argument("--json", action="store_true")
+    series_parser.set_defaults(handler=_series_cmd)
+
+    cv_parser = sub.add_parser("cross-verify", help="independently cross-verify Multiwfn AIM BCPs using pure-stdlib AO density engine")
+    cv_parser.add_argument("manifest", metavar="MANIFEST")
+    cv_parser.add_argument("--wavefunction", metavar="PATH", help="optional Molden/JSON wavefunction override")
+    cv_parser.add_argument("--pos-tol-bohr", type=float, default=1e-4)
+    cv_parser.add_argument("--rho-tol", type=float, default=1e-6)
+    cv_parser.add_argument("--lap-tol", type=float, default=1e-5)
+    cv_parser.add_argument("--json", action="store_true")
+    cv_parser.set_defaults(handler=_cross_verify)
+
+    mcp_parser = sub.add_parser("mcp", help="start the optional FastMCP server (requires waveledger[mcp])")
+    mcp_parser.set_defaults(handler=_mcp_cmd)
     return parser
 
 
@@ -653,6 +945,9 @@ if typer is not None:
         binary: str | None = typer.Option(None, "--binary"),
         output_dir: str | None = typer.Option(None, "--output-dir"),
         allow_unverified: bool = typer.Option(False, "--allow-unverified"),
+        allow_untested_version: bool = typer.Option(False, "--allow-untested-version"),
+        allow_custom_binary: bool = typer.Option(False, "--allow-custom-binary"),
+        omp_stacksize: str | None = typer.Option(None, "--omp-stacksize"),
         sidecar: str | None = typer.Option(None, "--sidecar", help="engine JSON export for integrity cross-check"),
         upstream_log: str | None = typer.Option(None, "--upstream-log", help="ORCA .out / Gaussian .log for method provenance"),
         conversion: str | None = typer.Option(None, "--conversion", help="conversion.sha256/.json record for exports"),
@@ -662,8 +957,9 @@ if typer is not None:
         raise typer.Exit(_emit(_run(argparse.Namespace(
             file=file, analysis=analysis.value, params=params, timeout=timeout,
             threads=threads, binary=binary, output_dir=output_dir,
-            allow_unverified=allow_unverified, sidecar=sidecar,
-            upstream_log=upstream_log, conversion=conversion, json=json_output,
+            allow_unverified=allow_unverified, allow_untested_version=allow_untested_version,
+            allow_custom_binary=allow_custom_binary, omp_stacksize=omp_stacksize,
+            sidecar=sidecar, upstream_log=upstream_log, conversion=conversion, json=json_output,
         ))))
 
     @_app.command("replay")
@@ -684,9 +980,11 @@ if typer is not None:
         raise typer.Exit(_emit(_verify(argparse.Namespace(manifest=manifest))))
 
     @_app.command("cite")
-    def cite_command() -> None:
-        """Print mandatory Multiwfn citations."""
-        raise typer.Exit(_emit(_cite(argparse.Namespace())))
+    def cite_command(
+        analysis: str = typer.Option("all", "--analysis", help="analysis name or 'all'"),
+    ) -> None:
+        """Print mandatory Multiwfn and method citations."""
+        raise typer.Exit(_emit(_cite(argparse.Namespace(analysis=analysis))))
 
     @_app.command("doctor")
     def doctor_command(binary: str | None = typer.Option(None, "--binary")) -> None:
@@ -768,6 +1066,89 @@ if typer is not None:
             structure=structure, workdir=workdir, method=method, nprocs=nprocs,
             maxcore=maxcore, charge=charge, multiplicity=multiplicity, top_n=top_n,
             json=json_output))))
+
+    @_app.command("correspond")
+    def correspond_command(
+        file_a: str | None = typer.Argument(None),
+        file_b: str | None = typer.Argument(None),
+        tol: float = typer.Option(1e-2, "--tol"),
+        tracked_pairs: str | None = typer.Option(None, "--tracked-pairs"),
+        tracked_fragments: str | None = typer.Option(None, "--tracked-fragments"),
+        fail_on_symmetry: bool = typer.Option(False, "--fail-on-symmetry"),
+        path_json: str | None = typer.Option(None, "--path-json"),
+        tau_margin: float = typer.Option(0.05, "--tau-margin"),
+        fail_closed: bool = typer.Option(False, "--fail-closed"),
+        json_output: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """Symmetry/chirality-aware atom correspondence solver."""
+        raise typer.Exit(_emit(_correspond(argparse.Namespace(
+            file_a=file_a, file_b=file_b, tol=tol, tracked_pairs=tracked_pairs,
+            tracked_fragments=tracked_fragments, fail_on_symmetry=fail_on_symmetry,
+            path_json=path_json, tau_margin=tau_margin, fail_closed=fail_closed,
+            json=json_output))))
+
+    @_app.command("topology-audit")
+    def topology_audit_command(
+        manifest: str | None = typer.Argument(None),
+        expected_chi: int = typer.Option(1, "--expected-chi"),
+        no_poincare_hopf: bool = typer.Option(False, "--no-poincare-hopf"),
+        nna_threshold_bohr: float = typer.Option(0.1, "--nna-threshold-bohr"),
+        series_json: str | None = typer.Option(None, "--series-json"),
+        json_output: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """QTAIM stationarity, Poincare-Hopf completeness, NNA, and catastrophe tracker."""
+        raise typer.Exit(_emit(_topology_audit(argparse.Namespace(
+            manifest=manifest, expected_chi=expected_chi, no_poincare_hopf=no_poincare_hopf,
+            nna_threshold_bohr=nna_threshold_bohr, series_json=series_json, json=json_output))))
+
+    @_app.command("batch")
+    def batch_command(
+        plan: str,
+        workers: int = typer.Option(1, "--workers", min=1),
+        threads: int = typer.Option(1, "--threads", min=1),
+        resume: bool = typer.Option(False, "--resume"),
+        omp_stacksize: str = typer.Option("512M", "--omp-stacksize"),
+        output_dir: str | None = typer.Option(None, "--output-dir"),
+        binary: str | None = typer.Option(None, "--binary"),
+        allow_untested_version: bool = typer.Option(False, "--allow-untested-version"),
+        allow_custom_binary: bool = typer.Option(False, "--allow-custom-binary"),
+        json_output: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """Two-level (W, T) parallel batch scheduler with verified resume."""
+        raise typer.Exit(_emit(_batch(argparse.Namespace(
+            plan=plan, workers=workers, threads=threads, resume=resume,
+            omp_stacksize=omp_stacksize, output_dir=output_dir, binary=binary,
+            allow_untested_version=allow_untested_version,
+            allow_custom_binary=allow_custom_binary, json=json_output))))
+
+    @_app.command("series")
+    def series_command(
+        plan: str,
+        records: str,
+        json_output: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """Verify a distance/angle/dihedral/coordinate series against a plan."""
+        raise typer.Exit(_emit(_series_cmd(argparse.Namespace(
+            plan=plan, records=records, json=json_output))))
+
+    @_app.command("cross-verify")
+    def cross_verify_command(
+        manifest: str,
+        wavefunction: str | None = typer.Option(None, "--wavefunction"),
+        pos_tol_bohr: float = typer.Option(1e-4, "--pos-tol-bohr"),
+        rho_tol: float = typer.Option(1e-6, "--rho-tol"),
+        lap_tol: float = typer.Option(1e-5, "--lap-tol"),
+        json_output: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """Independently cross-verify Multiwfn AIM BCPs with the pure-stdlib AO density engine."""
+        raise typer.Exit(_emit(_cross_verify(argparse.Namespace(
+            manifest=manifest, wavefunction=wavefunction, pos_tol_bohr=pos_tol_bohr,
+            rho_tol=rho_tol, lap_tol=lap_tol, json=json_output))))
+
+    @_app.command("mcp")
+    def mcp_command() -> None:
+        """Start the optional FastMCP server (requires waveledger[mcp])."""
+        raise typer.Exit(_emit(_mcp_cmd(argparse.Namespace())))
 else:  # pragma: no cover - depends on environment
     _app = None
 

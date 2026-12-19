@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use WaveLedger, please cite this software and the primary Multiwfn papers."
 title: "WaveLedger: Guardrailed and Reproducible Execution and Verification Framework for Wavefunction Analysis"
-version: 0.3.0
+version: 0.4.0
 type: software
 authors:
   - family-names: "Yu"

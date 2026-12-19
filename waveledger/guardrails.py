@@ -20,10 +20,15 @@ PARAMETER_SCHEMA = {
     "cm5": {"atom_density_mode":"1","export_chg":"boolean"},
     "hirshfeld": {"atom_density_mode":"1","export_chg":"boolean"},
     "adch": {"atom_density_mode": "1|2", "export_chg": "boolean"},
-    "aim": {"atom_pairs": "targeted searches unsupported; omit", "target": "one 1-based atom pair for reporting", "bond_target": "alias for target", "bond_specific": "boolean", "reporting": "all|bond-specific", "search_nuclei": "true or omitted", "search_mode": "atomic_pairs|pairs|all|full|nuclei|nuclear"},
+    "aim": {"atom_pairs": "targeted searches unsupported; omit", "target": "one 1-based atom pair for reporting", "bond_target": "alias for target", "bond_specific": "boolean", "reporting": "all|bond-specific", "search_nuclei": "true or omitted", "search_mode": "atomic_pairs|pairs|all|full|nuclei|nuclear|exhaustive|complete", "export_bpcp": "boolean"},
     "esp": {"grid_spacing_bohr": "bohr", "surface_isovalue": "electron_density_au", "export_surface": "boolean", "export_pqr": "boolean"},
 }
-COMMON_PARAMETERS = {"timeout": "seconds", "threads": "count", "claim_use": "quantitative|screening", "allow_approximate": "boolean", "orbital_index": "1-based integer", "state_index": "integer", "spin_treatment": "string"}
+COMMON_PARAMETERS = {
+    "timeout": "seconds", "threads": "count", "claim_use": "quantitative|screening",
+    "allow_approximate": "boolean", "orbital_index": "1-based integer",
+    "state_index": "integer", "spin_treatment": "string",
+    "omp_stacksize": "string", "allow_untested_version": "boolean", "allow_custom_binary": "boolean",
+}
 _PERIODIC_WORDS = ("pbc", "periodic", "crystal", "translation vector", "lattice")
 
 _ELEMENTS = "XX H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr".split()
@@ -665,6 +670,8 @@ _ORCA_ERRORS = (
     "ORCA finished by error termination",
     "aborting the run",
     "error termination in",
+    "this wavefunction is not converged",
+    "scf not converged",
 )
 _GAUSSIAN_TERMINATION = "Normal termination of Gaussian"
 
@@ -901,17 +908,6 @@ def _wavefunction_coordinates_angstrom(md: Mapping[str, Any]) -> tuple[list[str]
     return list(elements), [value * factor for value in coordinates]
 
 
-def _pairwise_distances(coordinates: list[float]) -> list[float]:
-    count = len(coordinates) // 3
-    distances = []
-    for i in range(count):
-        for j in range(i + 1, count):
-            a = coordinates[3 * i:3 * i + 3]
-            b = coordinates[3 * j:3 * j + 3]
-            distances.append(math.dist(a, b))
-    return sorted(distances)
-
-
 def _bind_geometry(md: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str, Any]:
     """Prove the log describes *this* wavefunction, not merely a similar one.
 
@@ -1043,31 +1039,128 @@ def _check_conversion(
     return record
 
 
+def _parse_pyscf_producer(obj: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Parse ``waveledger.pyscf-rhf/1`` (closed-shell RHF) or ``waveledger.pyscf/2`` (RHF/UHF/ROHF/RKS/UKS/ROKS, open-shell, ECP)."""
+    schema = obj.get("schema")
+    if schema not in {"waveledger.pyscf-rhf/1", "waveledger.pyscf/2"}:
+        raise ValueError("unrecognized producer schema")
+    elements, xyz = obj["elements"], obj["coordinates_angstrom"]
+    if (
+        not isinstance(elements, list) or not elements or any(s not in _ELEMENT_Z for s in elements)
+        or not isinstance(xyz, list) or len(xyz) != len(elements)
+        or any(
+            not isinstance(r, list) or len(r) != 3
+            or any(type(v) not in (float, int) or not math.isfinite(v) for v in r)
+            for r in xyz
+        )
+        or type(obj["multiplicity"]) is not int or obj["multiplicity"] < 1
+        or type(obj["charge"]) is not int
+        or type(obj["electron_count"]) is not int or obj["electron_count"] <= 0
+        or type(obj["converged"]) is not bool
+        or type(obj["energy_Eh"]) not in (int, float) or not math.isfinite(obj["energy_Eh"])
+        or not isinstance(obj["basis"], str) or not obj["basis"].strip()
+        or not isinstance(obj["producer_version"], str) or not obj["producer_version"].strip()
+        or not isinstance(obj.get("molden_sha256"), str)
+        or not re.fullmatch("[0-9a-f]{64}", obj["molden_sha256"])
+    ):
+        raise ValueError("invalid PySCF producer evidence")
+
+    nuclear_electrons = sum(_ELEMENT_Z[s] for s in elements) - obj["charge"]
+    if schema == "waveledger.pyscf-rhf/1":
+        if (
+            obj["method"] != "RHF"
+            or obj["multiplicity"] != 1
+            or obj["electron_count"] % 2
+            or nuclear_electrons != obj["electron_count"]
+            or not isinstance(obj.get("checkpoint_sha256"), str)
+            or not re.fullmatch("[0-9a-f]{64}", obj["checkpoint_sha256"])
+        ):
+            raise ValueError("invalid closed-shell all-electron RHF evidence")
+        method = "RHF"
+        method_class = "hartree-fock"
+        has_ecp = False
+        core_electrons = 0
+        checkpoint_sha = obj["checkpoint_sha256"]
+        spin_treatment = "RHF"
+        xc = None
+    else:
+        # waveledger.pyscf/2: supports RHF, UHF, ROHF, RKS, UKS, ROKS and explicit functionals + open-shell + ECP
+        method = obj.get("method")
+        if not isinstance(method, str) or not method.strip():
+            raise ValueError("waveledger.pyscf/2 requires non-empty method")
+        method = method.strip()
+        unpaired = obj["multiplicity"] - 1
+        if obj["electron_count"] < unpaired or (obj["electron_count"] - unpaired) % 2 != 0:
+            raise ValueError("electron_count is incompatible with spin multiplicity")
+        has_ecp = obj.get("has_ecp", False)
+        if not isinstance(has_ecp, bool):
+            raise ValueError("has_ecp must be boolean")
+        core_electrons = obj.get("core_electrons", 0)
+        if type(core_electrons) is not int or core_electrons < 0:
+            raise ValueError("core_electrons must be a non-negative integer")
+        if has_ecp or core_electrons > 0:
+            has_ecp = True
+            if core_electrons > 0 and obj["electron_count"] + core_electrons != nuclear_electrons:
+                raise ValueError("electron_count + core_electrons does not equal sum(Z) - charge")
+            if obj["electron_count"] > nuclear_electrons:
+                raise ValueError("valence electron_count exceeds all-electron count")
+        else:
+            if nuclear_electrons != obj["electron_count"]:
+                raise ValueError("all-electron electron_count does not equal sum(Z) - charge")
+        checkpoint_sha = obj.get("checkpoint_sha256")
+        if checkpoint_sha is not None:
+            if not isinstance(checkpoint_sha, str) or not re.fullmatch("[0-9a-f]{64}", checkpoint_sha):
+                raise ValueError("invalid checkpoint_sha256")
+        spin_treatment = obj.get("spin_treatment")
+        if spin_treatment is not None and (not isinstance(spin_treatment, str) or not spin_treatment.strip()):
+            raise ValueError("spin_treatment must be a non-empty string")
+        xc = obj.get("xc")
+        if xc is not None and (not isinstance(xc, str) or not xc.strip()):
+            raise ValueError("xc must be a non-empty string")
+        method_class = _method_class(method) or "dft"
+        if re.fullmatch(r"(?:r|u|ro)?ks", method, re.I) or xc:
+            method_class = "dft"
+        elif re.fullmatch(r"(?:r|u|ro)?hf", method, re.I):
+            method_class = "hartree-fock"
+
+    record: dict[str, Any] = dict(
+        format="pyscf",
+        producer_schema=schema,
+        job_type=obj.get("job_type", "sp"),
+        method=method,
+        method_class=method_class,
+        basis=obj["basis"].strip(),
+        charge=obj["charge"],
+        electron_count=obj["electron_count"],
+        energy_Eh=obj["energy_Eh"],
+        multiplicity=obj["multiplicity"],
+        atom_count=len(elements),
+        termination_verified=obj["converged"],
+        producer_version=obj["producer_version"],
+        checkpoint_sha256=checkpoint_sha,
+        molden_sha256=obj["molden_sha256"],
+        has_ecp=has_ecp,
+        core_electrons=core_electrons,
+        final_geometry=dict(
+            elements=elements,
+            coordinates=[v for r in xyz for v in r],
+            source="PySCF producer coordinates (angstrom)",
+        ),
+    )
+    if spin_treatment:
+        record["spin_treatment"] = spin_treatment
+    if xc:
+        record["xc"] = xc
+    return record, [] if obj["converged"] else ["PySCF SCF did not converge"]
+
+
 def _parse_upstream_log(text: str) -> tuple[dict[str, Any], list[str]]:
     if text.lstrip().startswith('{'):
         try:
             obj = json.loads(text)
-            if not isinstance(obj, dict) or obj.get('schema') != 'waveledger.pyscf-rhf/1':
+            if not isinstance(obj, dict):
                 raise ValueError('unrecognized producer schema')
-            elements, xyz = obj['elements'], obj['coordinates_angstrom']
-            if (not isinstance(elements,list) or not elements or any(s not in _ELEMENT_Z for s in elements)
-                or not isinstance(xyz,list) or len(xyz)!=len(elements) or any(not isinstance(r,list) or len(r)!=3 or
-                  any(type(v) not in (float,int) or not math.isfinite(v) for v in r) for r in xyz)
-                or obj['method']!='RHF' or type(obj['multiplicity']) is not int or obj['multiplicity']!=1 or type(obj['charge']) is not int
-                or type(obj['electron_count']) is not int or obj['electron_count']<=0 or obj['electron_count']%2
-                or sum(_ELEMENT_Z[s] for s in elements)-obj['charge']!=obj['electron_count']
-                or type(obj['converged']) is not bool or type(obj['energy_Eh']) not in (int,float) or not math.isfinite(obj['energy_Eh'])
-                or not isinstance(obj['basis'],str) or not obj['basis'].strip()
-                or not isinstance(obj['producer_version'],str) or not obj['producer_version'].strip()
-                or any(not re.fullmatch('[0-9a-f]{64}',obj[k]) for k in ('checkpoint_sha256','molden_sha256'))):
-                raise ValueError('invalid closed-shell all-electron RHF evidence')
-            record = dict(format='pyscf', job_type='sp', method='RHF', method_class='hartree-fock', basis=obj['basis'], charge=obj['charge'],
-                          electron_count=obj['electron_count'], energy_Eh=obj['energy_Eh'],
-                          multiplicity=1, atom_count=len(elements), termination_verified=obj['converged'],
-                          producer_version=obj['producer_version'], checkpoint_sha256=obj['checkpoint_sha256'],
-                          molden_sha256=obj['molden_sha256'], final_geometry=dict(elements=elements,
-                          coordinates=[v for r in xyz for v in r], source='PySCF producer coordinates (angstrom)'))
-            return record, [] if obj['converged'] else ['PySCF SCF did not converge']
+            return _parse_pyscf_producer(obj)
         except (ValueError, TypeError, KeyError, OverflowError) as exc:
             return {'format':None, 'invalid_producer': True}, [f'invalid upstream producer record: {exc}']
     format_name = _detect_log_format(text)
@@ -1156,16 +1249,47 @@ def _apply_upstream_log(
         )
     conversion_record = _check_conversion(path, md, conversion)
     if record.get('format') == 'pyscf':
+        from .provenance import sha256_file as _sha256_file
+
+        if record.get("has_ecp"):
+            md["has_ecp"] = True
+            if record.get("core_electrons"):
+                md["core_electrons"] = record["core_electrons"]
+        actual_molden_sha = _sha256_file(path)
         checked = conversion_record or {}
         sources = checked.get('source_binaries', [])
-        if (not verified or checked.get('status') != 'verified' or checked.get('source_check') != 'matched_local_source' or len(sources)!=1
-                or not sources[0]['name'].lower().endswith('.chk') or path.name not in checked.get('matched_names', [])
+        needs_chk = record.get('producer_schema') == 'waveledger.pyscf-rhf/1' or record.get('checkpoint_sha256') is not None
+        if needs_chk:
+            if (
+                not verified
+                or checked.get('status') != 'verified'
+                or checked.get('source_check') != 'matched_local_source'
+                or len(sources) != 1
+                or not sources[0]['name'].lower().endswith('.chk')
+                or path.name not in checked.get('matched_names', [])
                 or md.get('electron_count') != record['electron_count']
                 or sources[0]['sha256'] != record['checkpoint_sha256']
-                or checked.get('wavefunction_sha256') != record['molden_sha256']):
-            md['upstream_mismatch'] = True
-            issues.append('PySCF evidence requires converged SCF and matching local checkpoint and Molden digests')
-            verified = False
+                or checked.get('wavefunction_sha256') != record['molden_sha256']
+            ):
+                md['upstream_mismatch'] = True
+                issues.append('PySCF evidence requires converged SCF and matching local checkpoint and Molden digests')
+                verified = False
+        else:
+            # waveledger.pyscf/2 direct molden provenance without separate checkpoint binary
+            if (
+                not verified
+                or md.get('electron_count') != record['electron_count']
+                or actual_molden_sha != record['molden_sha256']
+            ):
+                md['upstream_mismatch'] = True
+                issues.append('PySCF evidence requires converged SCF and matching Molden digest and electron count')
+                verified = False
+            elif conversion_record is None or conversion_record.get('status') == 'missing':
+                conversion_record = {
+                    'status': 'not_applicable',
+                    'reason': 'waveledger.pyscf/2 directly binds Molden SHA-256 without separate checkpoint',
+                    'wavefunction_sha256': actual_molden_sha,
+                }
     if conversion_record is not None:
         md["conversion"] = conversion_record
     binding_ok = binding.get("status") == "pass"
@@ -1637,8 +1761,8 @@ def validate_input(
             warnings.append("surface_isovalue < 1e-8 a.u. may be outside the useful electron-density range")
     if analysis == "aim":
         search_mode = params.get("search_mode")
-        if search_mode is not None and search_mode not in {"all", "full", "atomic_pairs", "pairs", "nuclei", "nuclear"}:
-            errors.append("search_mode must be all/full/atomic_pairs/pairs or nuclei/nuclear")
+        if search_mode is not None and search_mode not in {"all", "full", "atomic_pairs", "pairs", "nuclei", "nuclear", "exhaustive", "complete"}:
+            errors.append("search_mode must be all/full/atomic_pairs/pairs, nuclei/nuclear, or exhaustive/complete")
             codes.append("INVALID_PARAMETER")
         if params.get("search_nuclei") is False:
             errors.append("search_nuclei=false is unsupported for endpoint assignment")
@@ -1678,7 +1802,7 @@ def validate_input(
             errors.append("bond-specific AIM reporting requires an explicit target atom pair")
     if "atom_density_mode" in params and params["atom_density_mode"] not in (1, 2, "1", "2"):
         errors.append("atom_density_mode must be 1 (built-in) or 2 (external)")
-    for key in ("export_chg", "export_surface", "export_pqr", "bond_specific", "search_nuclei", "allow_approximate"):
+    for key in ("export_chg", "export_surface", "export_pqr", "export_bpcp", "bond_specific", "search_nuclei", "allow_approximate", "allow_untested_version", "allow_custom_binary"):
         if key in params and not isinstance(params[key], bool):
             errors.append(f"{key} must be boolean")
     if "reporting" in params and not isinstance(params["reporting"], str):

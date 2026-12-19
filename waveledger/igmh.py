@@ -21,22 +21,21 @@ import json
 import math
 import os
 import re
-import select
 import shutil
-import signal
-import subprocess
-import sys
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from ._pty import check_binary_pin, plan_rlimit_stack, resolve_omp_stacksize, run_pty_session
 from .guardrails import inspect_wavefunction
 from .provenance import citations, make_manifest, sha256_file, write_manifest
 from .runner import build_version, fingerprint, resolve_binary
 
 SCHEMA_VERSION = "1.0"
-_PARAMETERS = {"grid_quality", "grid_spacing_bohr", "timeout", "dg_threshold", "export_scatter"}
+_PARAMETERS = {
+    "grid_quality", "grid_spacing_bohr", "timeout", "dg_threshold", "export_scatter",
+    "binary", "allow_untested_version", "allow_custom_binary", "omp_stacksize",
+}
 _MENU_PATH = {"igmh": {"main": 20, "weak_interaction": 11, "post_processing": 3}, "iri": {"main": 20, "weak_interaction": 4, "post_processing": 3}}
 _IGMH_CITATION = {"key": "igmh_2022", "authors": "Tian Lu and Qinxue Chen", "title": "Visualization analysis of noncovalent interactions using IGMH", "journal": "Journal of Computational Chemistry", "volume": "43", "pages": "539", "year": 2022, "doi": "10.1002/jcc.26812"}
 _IRI_CITATION = {"key": "iri_2021", "authors": "Tian Lu and Qinxue Chen", "title": "Interaction Region Indicator (IRI): A Simple Real Space Function Clearly Revealing Both Chemical Bonds and Weak Interactions", "journal": "Chemistry-Methods", "volume": "1", "pages": "231-239", "year": 2021, "doi": "10.1002/cmtd.202100007"}
@@ -473,75 +472,50 @@ def _write_vmd_script(path: Path, cube_names: Sequence[str], isovalues: Sequence
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _run_process(command: Sequence[str], workdir: Path, log_path: Path, plan: Sequence[tuple[str, str]], timeout: float, threads: int) -> tuple[list[str], float]:
-    """PTY prompt/state driver: answer only after observing each expected marker."""
-    import errno
-    import pty
-    import re as _re
-    started = time.monotonic()
-    env = os.environ.copy()
-    env.update({"OMP_NUM_THREADS": str(threads), "OMP_STACKSIZE": "256M", "MKL_NUM_THREADS": str(threads), "LC_ALL": "C", "LANG": "C", "TERM": "xterm"})
-    env.pop("Multiwfnpath", None)
-    raw = bytearray()
-    sent: list[str] = []
-    master, slave = pty.openpty()
+def _run_process(
+    command: Sequence[str],
+    workdir: Path,
+    log_path: Path,
+    plan: Sequence[tuple[str, str]],
+    timeout: float,
+    threads: int,
+    *,
+    allow_untested_version: bool = False,
+    omp_stacksize: str | None = None,
+) -> tuple[list[str], float]:
+    """Unified PTY prompt/state driver: answer only after observing each expected marker."""
+    mutable_plan = list(plan)
     try:
-        process = subprocess.Popen(command, cwd=workdir, env=env, stdin=slave, stdout=slave, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
-    finally:
-        os.close(slave)
-    os.set_blocking(master, False)
-    cursor = 0
-    deadline = started + timeout
-    try:
-        with log_path.open("wb") as log:
-            while True:
-                if time.monotonic() >= deadline:
-                    raise WeakInteractionError(f"Multiwfn timed out after {timeout:g}s at prompt {len(sent)}/{len(plan)}; see {log_path}")
-                readable, _, _ = select.select([master], [], [], 0.1)
-                if readable:
-                    try:
-                        chunk = os.read(master, 65536)
-                    except OSError as exc:
-                        if exc.errno == errno.EIO:
-                            break
-                        raise
-                    if not chunk:
-                        break
-                    raw.extend(chunk)
-                    log.write(chunk)
-                    log.flush()
-                    continue
-                if process.poll() is not None:
-                    break
-                # Quiet interval: Fortran has reached a read statement.
-                text = _re.sub(r"\s+", " ", raw.decode("utf-8", errors="replace").replace("\r", ""))
-                if len(sent) < len(plan):
-                    marker, response = plan[len(sent)]
-                    position = text.find(marker, cursor)
-                    if position >= 0:
-                        os.write(master, (response + "\n").encode("ascii"))
-                        sent.append(response)
-                        cursor = position + len(marker)
-        try:
-            code = process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            code = -1
-        if code != 0:
-            raise WeakInteractionError(f"Multiwfn exited {code}; see {log_path}")
-        if len(sent) != len(plan):
-            raise WeakInteractionError(f"Multiwfn menu did not reach all expected prompts ({len(sent)}/{len(plan)}); see {log_path}")
-        return sent, time.monotonic() - started
-    finally:
-        if process.poll() is None:
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-                process.wait(timeout=2)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-        os.close(master)
+        pty_res = run_pty_session(
+            command,
+            workdir,
+            mutable_plan,
+            timeout=timeout,
+            threads=threads,
+            omp_stacksize=omp_stacksize,
+            stdout_path=log_path,
+            merge_stderr=True,
+            check_version_banner=True,
+            allow_untested_version=allow_untested_version,
+            send_immediately=False,
+        )
+    except RuntimeError as exc:
+        raise WeakInteractionError(f"{exc}; see {log_path}") from exc
+    if pty_res["timed_out"]:
+        raise WeakInteractionError(
+            f"Multiwfn timed out after {timeout:g}s at prompt "
+            f"{pty_res['responses_sent']}/{len(mutable_plan)}; see {log_path}"
+        )
+    code = pty_res["exit_code"]
+    if code != 0:
+        raise WeakInteractionError(f"Multiwfn exited {code}; see {log_path}")
+    if pty_res["responses_sent"] != len(mutable_plan):
+        raise WeakInteractionError(
+            f"Multiwfn menu did not reach all expected prompts "
+            f"({pty_res['responses_sent']}/{len(mutable_plan)}); see {log_path}"
+        )
+    sent = [response for _, response in mutable_plan[: pty_res["responses_sent"]]]
+    return sent, pty_res["elapsed_seconds"]
 
 
 def _analyze(kind: str, input_path: str | os.PathLike[str], fragments: Sequence[Sequence[int]] | None, upstream_log: str | os.PathLike[str] | None, params: Mapping[str, Any] | None, threads: int, output_dir: str | os.PathLike[str] | None) -> dict[str, Any]:
@@ -579,7 +553,10 @@ def _analyze(kind: str, input_path: str | os.PathLike[str], fragments: Sequence[
         if fragments is not None:
             raise ValueError("IRI is a whole-molecule analysis and does not accept fragments")
     plan = _menu_plan(kind, groups, parameters)
-    binary = resolve_binary()
+    allow_untested = bool(parameters.get("allow_untested_version", False))
+    allow_custom = bool(parameters.get("allow_custom_binary", False))
+    omp_stacksize = resolve_omp_stacksize(parameters.get("omp_stacksize"), default="256M")
+    binary = resolve_binary(parameters["binary"]) if parameters.get("binary") else resolve_binary()
     version = build_version(str(binary))
     base = Path(output_dir).expanduser().resolve() if output_dir else Path.cwd() / "runs"
     runid = f"{kind}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{os.urandom(5).hex()}"
@@ -589,7 +566,34 @@ def _analyze(kind: str, input_path: str | os.PathLike[str], fragments: Sequence[
     shutil.copy2(source, copied)
     settings = "; Generated by waveledger.igmh; deterministic per-run settings\n" + f"  nthreads= {threads} // Parallel thread count\n  isilent= 1 // Never open interactive plotting windows\n"
     (workdir / "settings.ini").write_text(settings, encoding="utf-8")
-    responses, elapsed = _run_process([str(binary), str(copied)], workdir, workdir / "multiwfn.log", plan, timeout, threads)
+    if allow_untested or parameters.get("omp_stacksize"):
+        responses, elapsed = _run_process(
+            [str(binary), str(copied)],
+            workdir,
+            workdir / "multiwfn.log",
+            plan,
+            timeout,
+            threads,
+            allow_untested_version=allow_untested,
+            omp_stacksize=omp_stacksize,
+        )
+    else:
+        responses, elapsed = _run_process(
+            [str(binary), str(copied)],
+            workdir,
+            workdir / "multiwfn.log",
+            plan,
+            timeout,
+            threads,
+        )
+    pin = check_binary_pin(version["version"], version["binary_sha256"], allow_custom_binary=allow_custom)
+    runtime_info = {
+        "binary_pinned": pin["binary_pinned"],
+        "allow_untested_version": allow_untested,
+        "allow_custom_binary": allow_custom,
+        "omp_stacksize": omp_stacksize,
+        "rlimit_stack": plan_rlimit_stack(),
+    }
     names = ("sl2r.cub", "dg_inter.cub") if kind == "igmh" else ("func1.cub", "func2.cub")
     cubes = [_read_cube(workdir / name) for name in names]
     if cubes[0]["atom_count"] != atom_count:
@@ -654,7 +658,7 @@ def _analyze(kind: str, input_path: str | os.PathLike[str], fragments: Sequence[
         **compact, "binary_path": str(binary), "binary_sha256": version["binary_sha256"],
         "build_fingerprint": version["build_fingerprint"], "settings_path": str(workdir / "settings.ini"),
         "settings_sha256": sha256_file(workdir / "settings.ini"), "stdout_path": str(workdir / "multiwfn.log"),
-        "stderr_path": None,
+        "stderr_path": None, "runtime": runtime_info,
     }
     manifest = make_manifest(manifest_result, task)
     manifest["citations"].append(dict(_IGMH_CITATION if kind == "igmh" else _IRI_CITATION))
