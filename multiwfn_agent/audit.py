@@ -155,9 +155,15 @@ def main():
     panel = sub.add_parser("charges")
     panel.add_argument("manifests", nargs=3)
     panel.add_argument("--atoms", nargs="+", type=int, required=True)
+    series = sub.add_parser("series", help="verify angular scan against a separate plan")
+    series.add_argument("plan")
+    series.add_argument("records")
     args=ap.parse_args()
     try:
-        if args.action=="track":
+        if args.action=="series":
+            from .series import from_files
+            d=from_files(args.plan, args.records)
+        elif args.action=="track":
             d=track(args.manifests, args.pair)
         elif args.action=="charges":
             d=charge_panel([read(path) for path in args.manifests], args.atoms)
@@ -172,7 +178,7 @@ def main():
             d=compare(old,read(result["manifest_path"]))
             d["manifest"]=result["manifest_path"]
             d["ok"]=d["ok"] and d["same_binary"]
-    except (OSError,ValueError,TypeError,KeyError,IndexError) as e:
+    except (OSError,ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError) as e:
         d={"ok":False,"error":str(e)}
     print(json.dumps(d,allow_nan=False))
     return 0 if d["ok"] else 1

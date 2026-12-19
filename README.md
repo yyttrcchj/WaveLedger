@@ -2,7 +2,7 @@
 
 Python interface for **Multiwfn 2026.12.3 and 2026.12.11** on Linux.
 
-**CPC development snapshot 0.2.0.dev0.** See [the worked example](docs/cpc.md) for numerical replay, atom-pair tracking, charge-model comparison and the validation scripts. The public 0.1.5 archive predates these features.
+**CPC development snapshot 0.2.0.dev1.** Use [series verification](docs/series.md) to check an angular scan against planned row identities, input digests and atom labels. See [the worked example](docs/cpc.md) for numerical replay, atom-pair tracking, charge-model comparison and the validation scripts. The public 0.1.5 archive predates these features.
 
 > [!NOTE]
 > WaveLedger was published as **Multiwfn-Agent** through v0.1.3. The v0.1.5 release

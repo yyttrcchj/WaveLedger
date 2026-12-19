@@ -17,8 +17,8 @@
     },
     {
       "path": "multiwfn_agent/audit.py",
-      "sha256": "563910c57c26ecbd2fa8fa757ee7d271e8185482cfaa4019ce0b64a55680724c",
-      "bytes": 8702
+      "sha256": "19f97f00f5c77ce723f7d0dd5f6b6c1e26d3ea00016b7dff332684c8f926bcf9",
+      "bytes": 9017
     },
     {
       "path": "multiwfn_agent/backends.py",
@@ -74,7 +74,12 @@
       "path": "multiwfn_agent/runner.py",
       "sha256": "2a4a1da38d8f41ca3092758db09258e11f934feed99cb4e8692789e90938015d",
       "bytes": 26429
+    },
+    {
+      "path": "multiwfn_agent/series.py",
+      "sha256": "117ff8b72610cccfdaef897adda154ff1d5b16294cedd0c9d14ecaf66a35e7b2",
+      "bytes": 6010
     }
   ],
-  "tree_sha256": "34f1be290be50a10e774c6d6b7a38df4141dc03aa3346933e1866ee93e6836e8"
+  "tree_sha256": "a516973b477777501f9eed40cb704a6f4e8e5b95a99d4f2040a02e30458c06e2"
 }

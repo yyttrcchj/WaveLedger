@@ -1,6 +1,6 @@
 # Deterministic benchmark v2
 
-For the 0.2.0.dev0 snapshot, see [the current protocol](../../docs/cpc.md). The verified runs on 2026.12.3 and 2026.12.11 each passed 53 decisions and 160 reference fields. Of these fields, 102 describe quantities or coordinates and 58 describe identity or classification. The counts and timing below document the older 0.1-series release. Its archived results directory is not part of the 0.2 development source package.
+For the 0.2.0.dev1 snapshot, see [the current protocol](../../docs/cpc.md). The verified runs on 2026.12.3 and 2026.12.11 each passed 53 decisions and 160 reference fields. Of these fields, 102 describe quantities or coordinates and 58 describe identity or classification. The counts and timing below document the older 0.1-series release. Its archived results directory is not part of the 0.2 development source package.
 
 This benchmark measures deterministic software behavior only. It does not call an LLM, use a network API, or evaluate autonomous-agent performance.
 

@@ -1,4 +1,4 @@
-# WaveLedger 0.2.0.dev0
+# WaveLedger 0.2.0.dev1
 
 Use Linux with Python 3.10+ and an independently installed Multiwfn noGUI executable. The tests used 2026.12.3 and 2026.12.11. These instructions supersede older release notes for this development snapshot. Run the examples from the unpacked project root in a new working copy.
 
