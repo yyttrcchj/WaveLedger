@@ -35,8 +35,8 @@ class GuardrailsTests(unittest.TestCase):
         self.assertEqual(co["elements"], ["C", "O"])
         self.assertEqual(co["charge"], 0)
         self.assertEqual(co["multiplicity"], 1)
-        self.assertEqual(co["method"], "b3lyp")
-        self.assertEqual(co["basis"], "cc-pvtz")
+        self.assertEqual(co["method"], "PBE1PBE")
+        self.assertEqual(co["basis"], "def2TZVP")
         self.assertTrue(co["has_orbitals"])
         self.assertFalse(co["has_ecp"])
         wfn = inspect_wavefunction(EXAMPLES / "PhenolDimer.wfn")
@@ -102,8 +102,14 @@ class GuardrailsTests(unittest.TestCase):
         self.assertTrue(approved["policy"]["allow_unverified"])
         self.assertTrue(approved["warnings"])
 
+    def test_route_and_job_header_override_stale_title(self):
+        text = self.co.read_text().replace("b3lyp/cc-pvtz opted", "HF/STO-3G")
+        for route in ("#p opt PBE1PBE/def2TZVP", "#PBE1PBE/def2TZVP", "# opt"):
+            md = inspect_wavefunction(self.write("route.fchk", text.replace("# PBE1PBE/def2TZVP opt", route)))
+            self.assertEqual((md["method"], md["basis"]), ("PBE1PBE", "def2TZVP"))
+
     def test_semiempirical_policy(self):
-        text = self.co.read_text().replace("b3lyp/cc-pvtz opted", "GFN2-xTB/def2-SVP")
+        text = self.co.read_text().replace("PBE1PBE/def2TZVP", "GFN2-xTB/def2-SVP")
         path = self.write("xtb.fchk", text)
         md = inspect_wavefunction(path)
         self.assertEqual(md["capability"], "screening")
@@ -473,7 +479,7 @@ class UpstreamLogProvenanceTests(unittest.TestCase):
         self.assertIsNone(md["method"])
         self.assertTrue(any("does not bind" in w for w in md["parse_warnings"]))
 
-    def test_rigid_transform_binds_by_distance_spectrum_only(self):
+    def test_rigid_transform_binds_by_indexed_fit(self):
         import math as _math
 
         from multiwfn_agent.guardrails import _bind_geometry
@@ -492,7 +498,7 @@ class UpstreamLogProvenanceTests(unittest.TestCase):
         md = {"elements": ["O", "H", "H"], "coordinates_unit": "angstrom", "coordinates": rotated}
         binding = _bind_geometry(md, {"final_geometry": geometry})
         self.assertEqual(binding["status"], "pass")
-        self.assertEqual(binding["mode"], "distance_spectrum")
+        self.assertEqual(binding["mode"], "indexed_proper_rotation")
         self.assertAlmostEqual(binding["max_deviation_angstrom"], 0.0, places=12)
         self.assertGreater(binding["direct_max_deviation_angstrom"], 1e-3)
         # A different conformer must still fail.

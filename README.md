@@ -1,6 +1,8 @@
 # WaveLedger
 
-A narrow, auditable Python interface for **Multiwfn 2026.12.3** wavefunction post-processing.
+Python interface for **Multiwfn 2026.12.3 and 2026.12.11** on Linux.
+
+**CPC development snapshot 0.2.0.dev0.** See [the worked example](docs/cpc.md) for numerical replay, atom-pair tracking, charge-model comparison and the validation scripts. The public 0.1.5 archive predates these features.
 
 > [!NOTE]
 > WaveLedger was published as **Multiwfn-Agent** through v0.1.3. The v0.1.5 release
@@ -9,11 +11,13 @@ A narrow, auditable Python interface for **Multiwfn 2026.12.3** wavefunction pos
 > unchanged, and both `waveldger` and `multiwfn-agent` are kept as deprecated
 > compatibility aliases until v0.2.0.
 
-Version 0.1.5 exposes three analyses through a shared execution core, a command-line interface, and an optional MCP server:
+Five analyses use the shared execution and numerical comparison path.
 
 | Analysis | Delivered result |
 |---|---|
 | `adch` | Per-atom ADCH charges with finite-value, charge-sum and normalization checks |
+| `hirshfeld` | Normalized final Hirshfeld charges with atom and charge checks |
+| `cm5` | Normalized final unscaled CM5 charges with atom and charge checks |
 | `aim` | Electron-density critical points, including BCP `(3,-1)`, with atom-pair mapping |
 | `esp` | Molecular-surface ESP minima/maxima in kcal/mol, coordinates and available areas |
 
@@ -28,10 +32,19 @@ This is a **software release repository**. It intentionally excludes manuscript 
 
 The source code and releases are hosted in the [WaveLedger repository](https://github.com/yyttrcchj/WaveLedger).
 
+## Files in the development distribution
+
+- `multiwfn_agent/` contains the CLI, execution engine, parsers and audit commands.
+- `examples/` includes the CO input and `CO.expected.json` with selected expected results.
+- `tests/` and `verification/fixtures/` hold regression tests and reference inputs.
+- `benchmark/v2/` defines the 53 decisions. The full study requires separate inputs.
+- `scripts/` includes the study, native controls, comparison and build helpers.
+- `docs/cpc.md` is the current user guide. Other documents describe the 0.1 series.
+
 ## Requirements
 
 - Linux with working PTY support and Python 3.10+.
-- Multiwfn 2026.12.3 noGUI, obtained separately from the official distribution.
+- Multiwfn 2026.12.3 or 2026.12.11 noGUI, obtained separately from the official distribution.
 - A wavefunction containing the basis/orbitals required by the chosen analysis.
 - Optional: Typer for its CLI frontend; FastMCP for the MCP server. The default CLI also works without Typer.
 
@@ -49,11 +62,7 @@ python -m pip install .
 python -m pip install '.[cli,mcp]'
 ```
 
-Or install the tested wheel from [GitHub Releases](https://github.com/yyttrcchj/WaveLedger/releases):
-
-```bash
-python -m pip install waveledger-0.1.5-py3-none-any.whl
-```
+Install the development snapshot from this checkout. The wheels under `build/dist/` are from earlier releases.
 
 ## Configure and run
 
@@ -85,7 +94,7 @@ The release test suite requires the small licensed vendor fixtures under `exampl
 
 ## Benchmark
 
-The deterministic benchmark definitions are in `benchmark/v2/`. The authoritative run summary is `benchmark/v2/results/release-20261206T1030Z/results.md`; raw per-task run directories are intentionally omitted. See [benchmark protocol](docs/benchmark-protocol.md) for scope and limitations.
+The deterministic benchmark definitions are in `benchmark/v2/`. For this development snapshot use `docs/cpc.md` and fresh output directories. Reports dated 6 December refer to the earlier implementation. See [benchmark protocol](docs/benchmark-protocol.md) for scope and limitations.
 
 Reported engineering results are not chemical-accuracy or LLM-performance measurements.
 
@@ -98,8 +107,9 @@ The wrapper is independent of the native build. To reproduce the tested local na
 - [Design and trust boundaries](docs/design.md)
 - [Build instructions](docs/build.md)
 - [Benchmark protocol](docs/benchmark-protocol.md)
-- [Validation summary](docs/validation.md)
-- [Release notes](docs/release-notes-v0.1.5.md)
+- [Development snapshot validation and worked example](docs/cpc.md)
+- [Earlier validation summary](docs/validation.md)
+- [Release notes for v0.1.5](docs/release-notes-v0.1.5.md)
 - [Previous release notes (v0.1.4)](docs/release-notes-v0.1.4.md)
 - [Previous release notes (v0.1.1)](docs/release-notes-v0.1.1.md)
 - [Release scope](docs/release-scope.md)

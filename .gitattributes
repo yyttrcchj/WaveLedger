@@ -1,0 +1,7 @@
+* text=auto eol=lf
+# The benchmark identifies these files by their exact tested bytes.
+multiwfn_agent/*.py -text
+benchmark/v2/run_benchmark_v2.py -text
+examples/** -text
+verification/fixtures/** -text
+benchmark/v2/fixtures/** -text

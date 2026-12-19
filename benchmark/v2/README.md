@@ -1,5 +1,7 @@
 # Deterministic benchmark v2
 
+For the 0.2.0.dev0 snapshot, see [the current protocol](../../docs/cpc.md). The verified runs on 2026.12.3 and 2026.12.11 each passed 53 decisions and 160 reference fields. Of these fields, 102 describe quantities or coordinates and 58 describe identity or classification. The counts and timing below document the older 0.1-series release. Its archived results directory is not part of the 0.2 development source package.
+
 This benchmark measures deterministic software behavior only. It does not call an LLM, use a network API, or evaluate autonomous-agent performance.
 
 ## Contents
@@ -12,10 +14,10 @@ This benchmark measures deterministic software behavior only. It does not call a
 
 Raw per-task run directories, private calculation paths and model-experiment materials are intentionally excluded.
 
-## Current result
+## Historical result from 6 December
 
 - 53/53 tasks passed.
-- 160/160 numerical observables matched with zero absolute error.
+- 160/160 reference fields matched.
 - 18/18 expected rejections behaved correctly.
 - Zero silent errors; 31 native executions.
 - 124.160525 seconds total operational time.

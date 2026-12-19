@@ -15,8 +15,10 @@ from typing import Any, Mapping
 
 SUPPORTED_FORMATS = {".fch", ".fchk", ".molden", ".wfn", ".wfx"}
 GEOMETRY_FORMATS = {".xyz", ".pdb"}
-ANALYSES = {"adch", "aim", "esp"}
+ANALYSES = {"adch", "aim", "esp", "hirshfeld", "cm5"}
 PARAMETER_SCHEMA = {
+    "cm5": {"atom_density_mode":"1","export_chg":"boolean"},
+    "hirshfeld": {"atom_density_mode":"1","export_chg":"boolean"},
     "adch": {"atom_density_mode": "1|2", "export_chg": "boolean"},
     "aim": {"atom_pairs": "list of distinct 1-based integer pairs", "target": "one 1-based atom pair", "bond_target": "alias for target", "bond_specific": "boolean", "reporting": "all|bond-specific", "search_nuclei": "boolean", "search_mode": "atomic_pairs|nuclear_positions|both"},
     "esp": {"grid_spacing_bohr": "bohr", "surface_isovalue": "electron_density_au", "export_surface": "boolean", "export_pqr": "boolean"},
@@ -127,29 +129,17 @@ def _parse_fchk(text: str) -> tuple[dict[str, Any], list[str]]:
                 route_lines.append(follow.strip())
             route = " ".join(route_lines).strip()
             break
-    # A method/basis is accepted only from an explicit, single-token form; a
-    # prose title that happens to contain a slash must never become a method.
-    first_tokens = lines[0].strip().split()
-    if len(first_tokens) == 1 and first_tokens[0].count("/") == 1:
-        method, basis = first_tokens[0].split("/", 1)
-        if method and basis:
-            md["method"], md["basis"] = method, basis
+    # Route and job headers describe the calculation. The free title can be stale.
+    if route:
+        md["route"] = route
+        cleaned = re.sub(r"^#[pnt]?(?:\s+|$)", "", route, flags=re.I).lstrip("#")
+        for token in cleaned.split():
+            if re.fullmatch(r"[A-Za-z][A-Za-z0-9()_+*,.-]*/[A-Za-z0-9][A-Za-z0-9()_+*,.-]*", token):
+                md["method"], md["basis"] = token.split("/")
+                break
     if title:
         md["source"] = title
-        # A method/basis is accepted only from an explicit route/title form.
-        for candidate in (route, title, lines[0]):
-            parts = re.split(r"\s+", candidate.strip())
-            if parts and "/" in parts[0] and len(parts[0].split("/")) == 2:
-                md["method"], md["basis"] = parts[0].lstrip("#").split("/", 1)
-                md["basis"] = md["basis"].split()[0]
-                break
-        if "method" not in md and route:
-            tokens = route.split()
-            if tokens and "/" in tokens[0]:
-                md["method"], md["basis"] = tokens[0].lstrip("#").split("/", 1)
-        if route:
-            md["route"] = route
-        if md.get("method") is None and len(lines) > 1:
+        if md.get("method") is None:
             # formchk writes `<job>  <method>  <basis>` on the second line, which
             # is the authoritative fchk provenance when the title is prose. Only
             # a clean job/method/basis triple is accepted: any extra token means
@@ -165,12 +155,11 @@ def _parse_fchk(text: str) -> tuple[dict[str, Any], list[str]]:
                     r"^[A-Za-z0-9()\-+*_,]+$", fields[1]
                 ):
                     md["method"], md["basis"] = candidate_method, fields[1]
-    elif "/" in lines[0]:
-        tokens = lines[0].strip().split()
-        if len(tokens) == 1 and tokens[0].count("/") == 1:
-            method, basis = tokens[0].split("/", 1)
-            if method and basis:
-                md["method"], md["basis"] = method, basis
+    if md.get("method") is None:
+        for candidate in (title, lines[0].strip()):
+            if re.fullmatch(r"[A-Za-z][A-Za-z0-9()_+*,.-]*/[A-Za-z0-9][A-Za-z0-9()_+*,.-]*", candidate):
+                md["method"], md["basis"] = candidate.split("/")
+                break
 
     atoms = integer_field("Number of atoms")
     if atoms is None or atoms <= 0:
@@ -923,7 +912,7 @@ def _bind_geometry(md: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str
     """Prove the log describes *this* wavefunction, not merely a similar one.
 
     Binding is only claimed from data both sides actually carry. A rotation- or
-    translation-invariant distance-spectrum match is reported separately from a
+    translation-invariant indexed fit is reported separately from a
     direct per-atom match so the weaker evidence is never presented as the
     stronger one.
     """
@@ -953,36 +942,13 @@ def _bind_geometry(md: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str
             "atoms_compared": len(elements),
             "log_source": log_geometry["source"],
         }
-    spectrum_wf = _pairwise_distances(coordinates)
-    spectrum_log = _pairwise_distances(log_geometry["coordinates"])
-    if len(spectrum_wf) == len(spectrum_log) and spectrum_wf:
-        spread = max(abs(a - b) for a, b in zip(spectrum_wf, spectrum_log))
-        if spread <= _GEOMETRY_TOLERANCE_ANGSTROM:
-            return {
-                "status": "pass",
-                "mode": "distance_spectrum",
-                "max_deviation_angstrom": spread,
-                "direct_max_deviation_angstrom": direct,
-                "tolerance_angstrom": _GEOMETRY_TOLERANCE_ANGSTROM,
-                "atoms_compared": len(elements),
-                "log_source": log_geometry["source"],
-                "note": "frames differ by a rigid transform; binding is rotation/translation invariant only",
-            }
-        return {
-            "status": "fail",
-            "mode": "distance_spectrum",
-            "max_deviation_angstrom": spread,
-            "direct_max_deviation_angstrom": direct,
-            "tolerance_angstrom": _GEOMETRY_TOLERANCE_ANGSTROM,
-            "reason": "interatomic distances differ beyond tolerance",
-        }
-    return {
-        "status": "fail",
-        "mode": "direct",
-        "max_deviation_angstrom": direct,
-        "tolerance_angstrom": _GEOMETRY_TOLERANCE_ANGSTROM,
-        "reason": "coordinates differ beyond tolerance",
-    }
+    from .indexed_fit import indexed_fit
+    result = indexed_fit(elements,coordinates,log_geometry["elements"],log_geometry["coordinates"],_GEOMETRY_TOLERANCE_ANGSTROM)
+    result["direct_max_deviation_angstrom"] = direct
+    result["log_source"] = log_geometry["source"]
+    if result["status"] == "fail":
+        result["reason"] = "indexed coordinates do not match after proper rotation"
+    return result
 
 
 _CONVERSION_RECORD_NAMES = ("conversion.sha256", "conversion.sha256sum", "conversion.json")
@@ -1055,6 +1021,14 @@ def _check_conversion(
     record["source_binaries"] = [entry for entry in entries if entry["name"].lower().endswith((".gbw", ".chk"))]
     if record["source_binaries"]:
         record["status"] = "verified"
+        record["source_check"] = "record_only"
+        for source in record["source_binaries"]:
+            local = candidate.parent / Path(source["name"]).name
+            if local.is_file() and not local.is_symlink():
+                if sha256_file(local) != source["sha256"]:
+                    record.update(status="mismatch", source_check="mismatch", reason="source binary digest differs")
+                    break
+                record["source_check"] = "matched_local_source"
     else:
         record["status"] = "partial"
         record["reason"] = "wavefunction hash matches but no source wavefunction hash (.gbw/.chk) is recorded"
@@ -1315,7 +1289,7 @@ def inspect_wavefunction(
             md["ok"] = False
             md["error_code"] = "UPSTREAM_LOG_MISMATCH"
             md["errors"] = [
-                "supplied upstream log contradicts this wavefunction (atom count, charge or multiplicity); it is not accepted as provenance"
+                "supplied upstream log contradicts this wavefunction (geometry, convergence, atom count, charge or multiplicity); it is not accepted as provenance"
             ]
             md["suggestions"] = ["re-export the wavefunction from the same job as the supplied log, or omit upstream_log"]
         elif md.get("non_finite_values"):
@@ -1486,7 +1460,7 @@ def validate_input(
         params = dict(parameters or {})
     analysis = str(analysis).lower()
     if analysis not in ANALYSES:
-        errors.append(f"unsupported analysis {analysis!r}; expected adch, aim or esp")
+        errors.append(f"unsupported analysis {analysis!r}; expected adch, hirshfeld, cm5, aim or esp")
     allowed = set(COMMON_PARAMETERS) | set(PARAMETER_SCHEMA.get(analysis, {}))
     for key in params:
         if key not in allowed:

@@ -278,6 +278,25 @@ def _parse_cpprop(text: str) -> list[dict[str, Any]]:
             continue
         if current is None:
             continue
+        label, _, raw = line.strip().partition(":")
+        field = {
+            "Lagrangian kinetic energy G(r)": "G_au",
+            "Potential energy density V(r)": "V_au",
+            "Energy density E(r) or H(r)": "H_au",
+            "Electron localization function (ELF)": "ELF",
+            "Localized orbital locator (LOL)": "LOL",
+            "Sign(lambda2)*rho": "signed_rho_au",
+        }.get(label)
+        if field:
+            current[field] = _number(raw.strip())
+            if current[field] is None:
+                current.setdefault("warnings", []).append(f"Invalid {field} in CPprop.txt")
+            continue
+        if label == "Eigenvalues of Hessian":
+            values = [_number(v) for v in raw.split()]
+            if len(values) == 3 and None not in values:
+                current["hessian_eigenvalues_au"] = values
+            continue
         match = re.match(r"\s*Position \(Bohr\):\s*(.*)$", line, re.I)
         if match:
             values = [_number(value) for value in match.group(1).split()[:3]]
@@ -762,6 +781,8 @@ def parse_esp(stdout: str, workdir: str = "") -> dict[str, Any]:
 
 def parse(analysis: str, stdout: str, workdir: str, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
     """Dispatch to an analysis parser; malformed/unknown input never raises."""
+    if analysis in ("cm5", "hirshfeld"):
+        return parse_population(analysis, stdout, metadata)
     parsers = {"adch": parse_adch, "aim": parse_aim, "esp": parse_esp}
     try:
         parser = parsers.get(str(analysis).strip().lower())
@@ -790,3 +811,38 @@ def parse(analysis: str, stdout: str, workdir: str, metadata: dict[str, Any] | N
                 "sources": [],
             }
         )
+
+
+def parse_population(analysis, stdout, metadata=None):
+    """Only the normalized final table is quantitative. Require contiguous labels."""
+    result = _base(analysis, stdout)
+    meta = metadata or {}
+    before, sep, block = (stdout or "").partition("Final atomic charges:")
+    rows = block.split("Calculation took", 1)[0].strip().splitlines()
+    is_cm5 = "Summing up all CM5 charges" in before
+    try:
+        if (not sep or not rows or "Hirshfeld charge of atom" not in before
+                or is_cm5 != (analysis == "cm5") or "Corrected charge:" in before
+                or "Normalize sum of atomic populations" not in before
+                or "Final atomic charges:" in block or "Calculation took" not in block):
+            raise ValueError("missing or inconsistent population method")
+        atoms = []
+        for i,line in enumerate(rows, 1):
+            m = re.fullmatch(r"\s*Atom\s+(\d+)\(\s*([A-Za-z]+)\s*\):\s*(\S+)\s*",line)
+            if not m or int(m[1]) != i or _number(m[3]) is None:
+                raise ValueError("missing, out-of-order or nonfinite final charge")
+            atoms.append(dict(index=i,element=m[2].capitalize(),charge=_number(m[3])))
+        if meta.get("atom_count") is not None and len(atoms) != meta["atom_count"]:
+            raise ValueError("atom count mismatch")
+        if meta.get("elements") and [a["element"] for a in atoms] != meta["elements"]:
+            raise ValueError("element order mismatch")
+        total = math.fsum(a["charge"] for a in atoms)
+        tol = max(1.e-6,len(atoms)*5.1e-9)
+        q = meta.get("charge")
+        if abs(total-(round(total) if q is None else q)) > tol:
+            raise ValueError("charge conservation failed")
+        result.update(status="success",summary=dict(atoms=atoms,sum=total,complete=True,
+                      units="e",reference_charge=q,source="stdout:Final atomic charges"))
+    except ValueError as e:
+        result.update(status="error",warnings=[str(e)],summary={"complete":False})
+    return _finish(result)

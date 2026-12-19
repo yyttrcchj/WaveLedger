@@ -24,11 +24,13 @@ try:
 except ImportError:  # allow --help/--version while optional modules are unavailable
     provenance = None
 
-ANALYSES = ("adch", "aim", "esp")
+ANALYSES = ("adch", "aim", "esp", "hirshfeld", "cm5")
 
 
 class AnalysisChoice(str, Enum):
     adch = "adch"
+    hirshfeld = "hirshfeld"
+    cm5 = "cm5"
     aim = "aim"
     esp = "esp"
 
@@ -202,6 +204,8 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         task["sidecar"] = str(sidecar)
     if upstream_log is not None:
         task["upstream_log"] = str(upstream_log)
+    if conversion is None:
+        conversion = ((validation.get("metadata") or {}).get("conversion") or {}).get("path")
     if conversion is not None:
         task["conversion"] = str(conversion)
     try:
@@ -209,7 +213,7 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             input_path, args.analysis, parameters,
             timeout=args.timeout, threads=args.threads,
             output_dir=getattr(args, "output_dir", None),
-            binary=getattr(args, "binary", None),
+            binary=getattr(args, "binary", None), metadata=validation.get("metadata"),
             allow_unverified=bool(getattr(args, "allow_unverified", False)),
         )
     except Exception as exc:  # stable machine-readable CLI boundary
@@ -302,7 +306,7 @@ def _replay(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                     "validation": _compact(validation)}, 2
         result = executor.execute(
             input_path, analysis, parameters, timeout=timeout, threads=threads,
-            output_dir=args.output_dir, binary=binary,
+            output_dir=args.output_dir, binary=binary, metadata=validation.get("metadata"),
         )
     except (OSError, ValueError, TypeError, KeyError) as exc:
         return {"status": "error", "error": f"invalid manifest or replay input: {exc}"}, 2
@@ -642,7 +646,7 @@ if typer is not None:
     @_app.command("run")
     def run_command(
         file: str,
-        analysis: AnalysisChoice = typer.Option(..., "--analysis", help="adch, aim, or esp"),
+        analysis: AnalysisChoice = typer.Option(..., "--analysis", help="adch, hirshfeld, cm5, aim, esp"),
         params: list[str] | None = typer.Option(None, "--params", help="JSON object or repeated key=value"),
         timeout: int = typer.Option(300, "--timeout", min=1, help="watchdog seconds"),
         threads: int = typer.Option(1, "--threads", min=1),

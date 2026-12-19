@@ -15,7 +15,7 @@ import shutil
 from pathlib import Path
 
 ROOT_FILES = {
-    ".gitignore", "README.md", "LICENSE", "CITATION.cff", "pyproject.toml", "uv.lock",
+    ".gitignore", ".gitattributes", "README.md", "LICENSE", "CITATION.cff", "pyproject.toml", "uv.lock",
 }
 CODE_FILES = {
     "multiwfn_agent/__init__.py", "multiwfn_agent/__main__.py",
@@ -24,20 +24,21 @@ CODE_FILES = {
     "multiwfn_agent/backends.py", "multiwfn_agent/cli.py",
     "multiwfn_agent/mcp_server.py", "multiwfn_agent/alie.py",
     "multiwfn_agent/bond_metrics.py", "multiwfn_agent/igmh.py",
-    "multiwfn_agent/reactivity.py",
+    "multiwfn_agent/reactivity.py", "multiwfn_agent/audit.py", "multiwfn_agent/indexed_fit.py",
 }
 SCRIPT_FILES = {
-    "scripts/build_multiwfn.sh", "scripts/run_demo.py",
+    "scripts/build_multiwfn.sh", "scripts/run_demo.py", "scripts/cpc_compare.py",
+    "scripts/cpc_study.py", "scripts/native_control.py",
     "scripts/make_release_inventory.py", "scripts/stage_public_release.py",
 }
 DOC_FILES = {
-    "docs/design.md", "docs/benchmark-protocol.md", "docs/build.md",
+    "docs/design.md", "docs/benchmark-protocol.md", "docs/build.md", "docs/cpc.md", "docs/cpc-core.json",
     "docs/validation.md", "docs/release-notes-v0.1.0.md", "docs/release-notes-v0.1.1.md",
     "docs/release-notes-v0.1.4.md", "docs/release-notes-v0.1.5.md", "docs/release-scope.md",
 }
 EXAMPLE_FILES = {
     "examples/README.md", "examples/Multiwfn_LICENSE.txt",
-    "examples/CO.fch", "examples/PhenolDimer.wfn",
+    "examples/CO.fch", "examples/PhenolDimer.wfn", "examples/CO.expected.json", "examples/verify_co_demo.py",
 }
 BUILD_FILES = {
     "build/Multiwfn-gfortran.patch", "build/RELEASE_ENVIRONMENT.txt",
@@ -71,6 +72,8 @@ def public_path(rel: Path) -> Path | None:
     if parts[0] == "docs" and len(parts) == 1:
         return rel
     if parts[:2] == ("verification", "fixtures"):
+        return rel
+    if parts[:2] == ("examples", "vendor") and "/".join(parts[2:]) in VENDOR_FILES:
         return rel
     prefix = "Multiwfn_2026.12.3_bin_Linux_noGUI/examples/"
     if name.startswith(prefix):
@@ -106,11 +109,11 @@ def main() -> int:
     ap.add_argument("--output", type=Path, required=True)
     args = ap.parse_args()
     root, out = args.root.resolve(), args.output.resolve()
-    if out == root or out.name == root.name:
-        raise SystemExit("Refusing to stage inside the source tree")
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
+    if out == root or root in out.parents:
+        raise SystemExit("Choose an output directory outside the source tree")
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise SystemExit("Choose a new or empty output directory")
+    out.mkdir(parents=True, exist_ok=True)
     copied = []
     for source in sorted(root.rglob("*")):
         if not source.is_file():
@@ -125,19 +128,20 @@ def main() -> int:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
         if rel.parts[0] == "tests" and rel.suffix == ".py":
-            text = target.read_text()
-            text = text.replace(
+            text = target.read_text(encoding="utf-8")
+            rewritten = text.replace(
                 'ROOT / "Multiwfn_2026.12.3_bin_Linux_noGUI" / "examples"',
                 'ROOT / "examples" / "vendor"',
             )
-            target.write_text(text)
+            if rewritten != text:
+                target.write_text(rewritten, encoding="utf-8")
         copied.append({
             "path": target_rel.as_posix(), "bytes": target.stat().st_size,
             "sha256": sha(target),
         })
     manifest = {
         "schema_version": "2.0",
-        "status": "SOFTWARE-ONLY RELEASE — PRIVATE DEVELOPMENT REPOSITORY",
+        "status": "WaveLedger software development snapshot",
         "scope": "Code, tests, small licensed examples, benchmark definitions/summary and build/install metadata only.",
         "file_count": len(copied),
         "total_bytes": sum(int(r["bytes"]) for r in copied),

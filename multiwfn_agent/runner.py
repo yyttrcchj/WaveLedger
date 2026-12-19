@@ -20,7 +20,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-SUPPORTED_ANALYSES = ("adch", "aim", "esp")
+SUPPORTED_ANALYSES = ("adch", "aim", "esp", "hirshfeld", "cm5")
 _VERSION_RE = re.compile(r"Version\s+(\d{4}\.\d+\.\d+)", re.I)
 _ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))")
 
@@ -134,16 +134,16 @@ def _settings(threads: int) -> str:
 def _plan(analysis: str, parameters: dict[str, Any]) -> list[tuple[str, str]]:
     """Build (expected prompt/state, response) pairs for the known menus."""
     report_keys = {"target", "bond_target", "bond_specific", "reporting", "search_nuclei", "timeout", "threads", "claim_use", "allow_approximate", "orbital_index", "state_index", "spin_treatment"}
-    if analysis == "adch":
+    if analysis in ("adch", "hirshfeld", "cm5"):
         unknown = set(parameters) - {"atom_density_mode", "export_chg"} - report_keys
         if unknown:
-            raise ValueError(f"unknown ADCH parameters: {', '.join(sorted(unknown))}")
+            raise ValueError(f"unknown population parameters: {', '.join(sorted(unknown))}")
         mode = parameters.get("atom_density_mode", 1)
         if mode not in (1, "1"):
             raise ValueError("atom_density_mode=2 requires an external density workflow; use 1")
         plan = [
             (_MAIN, "7"),
-            (_POPULATION, "11"),
+            (_POPULATION, {"adch":"11", "hirshfeld":"1", "cm5":"16"}[analysis]),
             (_ATOMIC_DENSITY, "1"),
             ("If outputting atom coordinates with charges", "y" if parameters.get("export_chg", True) else "n"),
             # A popup-free calculation returns to the population menu.
@@ -454,8 +454,8 @@ def execute(
                 continue
             text = stdout_bytes.decode("utf-8", errors="replace")
             banner = _VERSION_RE.search(text)
-            if banner and banner.group(1) != "2026.12.3":
-                raise RuntimeError(f"unsupported Multiwfn version {banner.group(1)}; expected 2026.12.3")
+            if banner and banner.group(1) not in ("2026.12.3","2026.12.11"):
+                raise RuntimeError(f"unsupported Multiwfn version {banner.group(1)}; expected 2026.12.3 or 2026.12.11")
             normalised = _normalise(text)
             if plan_index < len(plan):
                 marker, response = plan[plan_index]
@@ -476,6 +476,8 @@ def execute(
             text = stdout_bytes.decode("utf-8", errors="replace")
             normalised = _normalise(text)
             analysis_ok = {
+                "hirshfeld": "Hirshfeld charge of atom" in normalised and "Final atomic charges:" in normalised and "CM5 charges" not in normalised,
+                "cm5": "Summing up all CM5 charges" in normalised and "Final atomic charges:" in normalised,
                 "adch": _ADCH_SUMMARY in normalised and _adch_finite(text),
                 "aim": _CPPROP_DONE in normalised and "CPprop.txt" in normalised,
                 "esp": _SURFACE_FINISHED in normalised and (

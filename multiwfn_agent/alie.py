@@ -390,9 +390,9 @@ def _run_pty(
                         changed = True
                 text = stdout_bytes.decode("utf-8", errors="replace")
                 banner = re.search(r"Version\s+(\d{4}\.\d+\.\d+)", text, re.I)
-                if banner and banner.group(1) != EXPECTED_VERSION:
+                if banner and banner.group(1) not in (EXPECTED_VERSION,"2026.12.11"):
                     raise RuntimeError(
-                        f"unsupported Multiwfn version {banner.group(1)}; expected {EXPECTED_VERSION}")
+                        f"unsupported Multiwfn version {banner.group(1)}; expected {EXPECTED_VERSION} or 2026.12.11")
                 if not changed:
                     # A quiet interval means Fortran reached its READ statement.
                     if plan_index < len(plan) and time.monotonic() - last_output_at >= 0.08:

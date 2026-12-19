@@ -26,6 +26,8 @@ SCHEMA_VERSION = "1.0"
 # menu path, analysis-specific parameters, and strict JSON. It is not a bypass:
 # every hash/artifact/task check below still applies to all analyses.
 ANALYSIS_REGISTRY: dict[str, dict[str, Any]] = {
+    "hirshfeld": {"owner":"guardrails","default_menu_paths":{"main":7,"population":1,"atom_density":1}},
+    "cm5": {"owner":"guardrails","default_menu_paths":{"main":7,"population":16,"atom_density":1}},
     "adch": {"owner": "guardrails", "default_menu_paths": {"main": 7, "population": 11, "atom_density": 1}},
     "aim": {"owner": "guardrails", "default_menu_paths": {"main": 2, "topology": -11, "function": 1, "search": 3}},
     "esp": {"owner": "guardrails", "default_menu_paths": {"main": 12, "surface": 0}},
@@ -109,7 +111,9 @@ ESP_EVALUATION_CITATION = {
     "source": "Multiwfn vendor citation guide; bibliographic fields confirmed by Crossref",
 }
 
-_METHOD_REFERENCES = {"adch": ADCH_CITATION}
+_METHOD_REFERENCES = {"adch": ADCH_CITATION,
+    "hirshfeld":{"key":"hirshfeld_1977","title":"Bonded-atom fragments for describing molecular charge densities","authors":"F. L. Hirshfeld","year":1977,"doi":"10.1007/BF00549096"},
+    "cm5":{"key":"cm5_2012","title":"Charge Model 5","authors":"A. V. Marenich et al.","year":2012,"doi":"10.1021/ct200866d"}}
 
 _UNITS = {
     "grid_spacing_bohr": "bohr",
@@ -355,7 +359,13 @@ def make_manifest(result: Mapping[str, Any], task: Mapping[str, Any] | None = No
     if settings_path:
         normalized_task["settings_path"] = str(Path(settings_path).resolve())
 
+    evidence = {}
+    for key in ("upstream_log", "conversion", "sidecar"):
+        if requested.get(key):
+            evidence[key] = _artifact(requested[key], key)
+            normalized_task[key] = evidence[key]["path"]
     manifest = {
+        "upstream_files": evidence,
         "schema_version": SCHEMA_VERSION,
         "created_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "software": {
@@ -480,6 +490,16 @@ def verify_manifest(path: str | os.PathLike[str]) -> dict[str, Any]:
     binary_record["sha256"] = software.get("binary_sha256")
     binary_record["bytes"] = software.get("binary_bytes")
     verify_record("binary", binary_record)
+    links = manifest.get("upstream_files", {})
+    if not isinstance(links, Mapping):
+        check("upstream_files", False, "invalid upstream inventory")
+    else:
+        for key in ("upstream_log", "conversion", "sidecar"):
+            reference = (manifest.get("task") or {}).get(key) if isinstance(manifest.get("task"), Mapping) else None
+            if reference or key in links:
+                record = links.get(key)
+                check(key+"_path", isinstance(record, Mapping) and reference == record.get("path"), "upstream path")
+                verify_record(key,record)
     check("multiwfn_version", bool(software.get("multiwfn_version")), "Multiwfn version is present")
     check("build_fingerprint", bool(software.get("build_fingerprint")), "build fingerprint is present")
 
