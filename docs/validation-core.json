@@ -2,7 +2,7 @@
   "files": [
     {
       "path": "waveledger/__init__.py",
-      "sha256": "3c8a3f557b6259d58053039def8f29cd057e969f604e8c418a6e65e79fc9ab14",
+      "sha256": "a59b7dcc7d24a23cd288a89ca28102324b462ab67353b699732e349dd31ee1e9",
       "bytes": 466
     },
     {
@@ -12,8 +12,8 @@
     },
     {
       "path": "waveledger/_pty.py",
-      "sha256": "0cddbf3b2980a61763d6546742591167c34f0769eb57a23b6a6bc4aa03725305",
-      "bytes": 24616
+      "sha256": "5ba9872b29d030309674471dc70e9fa6f973c393498a1f79f3acebc5c3dd546e",
+      "bytes": 25362
     },
     {
       "path": "waveledger/alie.py",
@@ -27,8 +27,8 @@
     },
     {
       "path": "waveledger/backends.py",
-      "sha256": "e49cd192ce3f8d589337ecff2228c49c284efc312ad2785c2df26eb0a9011ad5",
-      "bytes": 33699
+      "sha256": "a550dd6f6680706efc6a7c428f739785b491ff98e786663f97cd6ec9c63108c9",
+      "bytes": 33760
     },
     {
       "path": "waveledger/batch.py",
@@ -42,18 +42,18 @@
     },
     {
       "path": "waveledger/cli.py",
-      "sha256": "b535dc113f120718ec27309b439c98bee3d765600f5bf0aa7e0c3e429852ad39",
-      "bytes": 57288
+      "sha256": "5156c15e3b6ef220a224a188463cfb87b8a3ecdeae3d01e176fea2925146f695",
+      "bytes": 57604
     },
     {
       "path": "waveledger/correspondence.py",
-      "sha256": "49c19c34c594257fc4e4e868617c3664166a64ee62f18d82eaa76b19848cd83b",
-      "bytes": 46122
+      "sha256": "a06e32e3a10a62a9e0e0ac5f3f964a420dd24f549acde17ecd8ba8d96d623c0f",
+      "bytes": 47114
     },
     {
       "path": "waveledger/density_engine.py",
-      "sha256": "7ab0655eb1eb39ef16692c68fff48d6871a562cdcb160415f62deace31afd028",
-      "bytes": 42028
+      "sha256": "3aead614d7d59637693036f53495ffa1560b3b55eff0784e86cccb9af5497db8",
+      "bytes": 42901
     },
     {
       "path": "waveledger/guardrails.py",
@@ -72,8 +72,8 @@
     },
     {
       "path": "waveledger/mcp_server.py",
-      "sha256": "fde703f78db3ae6013656bf9239674d5d2ab8826abb9a9fd81eede8df86735f7",
-      "bytes": 7928
+      "sha256": "08a8e483c798468740e248be35e2188538114893484d4f27b0044eb2e7f01493",
+      "bytes": 7963
     },
     {
       "path": "waveledger/parsers.py",
@@ -102,9 +102,9 @@
     },
     {
       "path": "waveledger/topology.py",
-      "sha256": "c9f42b698b39d4db55b4240a3ff4f971b622d000644a6896011d7058b7e82a8b",
-      "bytes": 29962
+      "sha256": "a14a41cce50f3f6bfbbfd40d854072c8af30fec98ea9268d68b256641e31f0bf",
+      "bytes": 30712
     }
   ],
-  "tree_sha256": "ba1dedc20841f7f60100044c95d2e7042270bec06b0dc25109bde7e1acf753ff"
+  "tree_sha256": "46299e6cc8f5467914b747cf0c79b66dbf24cff4e0e03e2291a3c0afa1977cc3"
 }
