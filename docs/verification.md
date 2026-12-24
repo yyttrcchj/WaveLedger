@@ -29,3 +29,7 @@ waveledger-audit replay trial/aim-*/manifest.json --output-dir repeat
 ## Series verification
 
 Follow the [plan schema](series.md) for angle and distance series. See the [data dictionary](../validation/README.md) for runnable tests and the archived decision records. The optional reactivity and site planning modules use paths relative to the current user's home directory by default. Check site settings before use.
+
+## Check endpoint identity without a native installation
+
+From the source root run `python -m waveledger cross-verify reviewer/reference.json --require-endpoints --json`. The example reads the bundled water dimer and traces a path between atoms 2 and 4. Substitute `reviewer/wrong-pair.json` to test rejection. See the [expected exit codes](../reviewer/expected.txt). When comparing trajectories, use `python reviewer/trajectory.py` to inspect how a multistart warning can change while the selected mapping stays fixed.

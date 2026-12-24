@@ -10,3 +10,7 @@ prune benchmark/fixtures
 prune benchmark/v2/fixtures
 prune benchmark/v2/results
 global-exclude *.pyc
+
+include CHANGELOG.md verification/README.md
+recursive-include reviewer *.py *.txt *.json *.xyz
+global-exclude ._*

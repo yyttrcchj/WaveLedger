@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use WaveLedger, please cite this software and the primary Multiwfn papers."
+message: "Cite WaveLedger v0.4.1 and the methods and external software used in your analysis."
 title: "WaveLedger: Tracking bond critical points across molecular geometries by atom correspondence and bond-path endpoints"
 version: 0.4.1
 type: software
@@ -28,3 +28,7 @@ abstract: >-
   WaveLedger provides a guardrailed, reproducible Python execution and verification
   framework for Multiwfn real-space wavefunction analysis across single-point workflows
   and molecular geometry series.
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25585053"
+    description: "Archived WaveLedger v0.4.1 release"

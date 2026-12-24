@@ -8,3 +8,7 @@ validation/*.molden -text
 validation/*.out -text
 validation/*.sha256 -text
 *.chk binary
+
+# Keep the offline numerical controls byte-identical on all platforms.
+reviewer/*.xyz -text
+reviewer/*.json -text

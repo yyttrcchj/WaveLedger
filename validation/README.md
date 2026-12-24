@@ -34,3 +34,7 @@ Install pyMultiwfn from [revision 6e39a7d](https://github.com/szczypinski-group/
 ## Molecular study records
 
 `decisions-11.json` records the 53 expected decisions, seven row-control scenarios and 16 same-basename requests from the separate molecular study. `python validation/summarize.py` tabulates those results without requiring a native executable. Expected rejections, API errors and a forced timeout are distinct from numerical checks. The associated molecular inputs have [separate access terms](../docs/release-scope.md). The Gaussian and PySCF examples above can be redistributed with the software.
+
+### Version scope
+
+The `version` in `decisions-11.json` is 0.3.0, the version used to record those decisions. Keep this identifier with the original results. The [v0.4.1 examples](../README.md) check endpoint recovery and alternative orientations using the current release. For ORCA exports with spherical g functions, read the [normalization correction](../CHANGELOG.md) before reusing numerical fields.

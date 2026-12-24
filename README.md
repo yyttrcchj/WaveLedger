@@ -1,148 +1,103 @@
 # WaveLedger
 
-WaveLedger is a guardrailed, reproducible Python execution, verification, and post-processing framework for [Multiwfn](http://sobereva.com/multiwfn/) real-space wavefunction analysis across single-point workflows, coordinate series, and parallel batch campaigns.
+[![Release](https://img.shields.io/badge/release-v0.4.1-17654e)](https://github.com/yyttrcchj/WaveLedger/releases/tag/v0.4.1)
+[![Software DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25585053-245383)](https://doi.org/10.5281/zenodo.25585053)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-245383)](pyproject.toml)
+[![License](https://img.shields.io/badge/license-MIT-17654e)](LICENSE)
 
-The core package requires **Python 3.10+** and has **zero mandatory third-party dependencies** (`dependencies = []` in `pyproject.toml`). All execution drivers, parsers, symmetry/chirality-aware atom correspondence solvers, QTAIM topology & catastrophe audits, independent Gaussian AO real-space density cross-verifiers, and two-level `(W, T)` parallel batch schedulers are implemented in the Python standard library.
+**Track bond critical points across molecular geometries.** WaveLedger matches atoms, traces bond paths and checks electron density directly from Gaussian orbitals. Use it to investigate a missing critical point, test an atom assignment or verify that a recorded analysis can be reused.
 
-## Tested Multiwfn Releases
+A critical-point number can change when a molecule rotates or a search finds a different set of points. WaveLedger compares the atoms at both ends of a path. For example, the included water-dimer test recovers atoms **2 and 4** even when the reference file deliberately names the wrong pair.
 
-WaveLedger natively supports both verified Linux x86-64 noGUI Multiwfn releases via explicit `PromptProfile` definitions:
+[Get the archived source](https://github.com/yyttrcchj/WaveLedger/releases/download/v0.4.1/WaveLedger-0.4.1-source.zip) · [User guide](docs/verification.md) · [Geometry series](docs/series.md) · [Validation](validation/README.md) · [Changes](CHANGELOG.md)
 
-| Multiwfn Release | Pinned Linux x86-64 noGUI SHA-256 |
-|---|---|
-| `2026.12.11` | `d2647db4cc1339f622dde11e2c72428f81a1a41101eb48b794cf15777db9ea28` |
-| `2026.12.3` | `8f12724dc702fa3fcd33f30514614dfef7933899303656af5ade3dab953eb628` |
+## Try the examples without Multiwfn
 
-Other releases or custom builds are rejected fail-closed unless explicitly permitted with `--allow-untested-version` / `--allow-custom-binary` (which is recorded transparently in the provenance manifest).
+Use Python 3.10 or later. Start in the extracted source directory or clone the current branch. The core and both examples use only the Python standard library.
 
-## Distribution Archive Layout
-
-```text
-WaveLedger/
-├── waveledger/             # Core Python package (pure standard library)
-│   ├── _pty.py             # Unified POSIX PTY driver, auto RLIMIT_STACK guard & multi-version PromptProfile registry
-│   ├── runner.py           # Prompt-gated executor (ADCH, Hirshfeld, CM5, AIM [incl. exhaustive NNA mode], ESP)
-│   ├── parsers.py          # Defensive parsers (ADCH/population, AIM/CPprop/bpcp, ESP)
-│   ├── guardrails.py       # Wavefunction & upstream provenance validator (ORCA/Gaussian/PySCF v1 & v2)
-│   ├── provenance.py       # Schema-1.0 manifest writer, verifier, and method citations
-│   ├── correspondence.py   # Dual-mode SO(3)-Hungarian + WL symmetry/chirality atom correspondence
-│   ├── topology.py         # QTAIM Layer 1 stationarity, Layer 2 Poincare-Hopf/NNA, Layer 3 catastrophe tracker
-│   ├── density_engine.py   # Pure-stdlib Gaussian AO density/Hessian/NR-BCP/RK4-path cross-verifier
-│   ├── batch.py            # Two-level (W, T) ProcessPoolExecutor scheduler + verified content-addressed resume
-│   ├── series.py           # Distance, angle, dihedral, and scalar-coordinate series auditor
-│   ├── audit.py            # Manifest replay, field-wise compare, pair tracking, charge panels
-│   ├── alie.py             # Average local ionization energy (ALIE) surface driver
-│   ├── bond_metrics.py     # Closed-shell & open-shell (4-block) Mayer, Wiberg, and Laplacian bond orders
-│   ├── igmh.py             # Finite-molecule IGMH and IRI weak-interaction drivers
-│   ├── reactivity.py       # ORCA + Multiwfn CDFT bond dual descriptor (BDD) workflow
-│   ├── backends.py         # Read-only HPC backend discovery and workdir lock planning
-│   ├── cli.py              # CLI entrypoint (argparse fallback + optional Typer)
-│   └── mcp_server.py       # Optional FastMCP adapter (waveledger-mcp / waveledger mcp)
-├── tests/                  # Automated unit and integration test suite (pytest)
-├── validation/             # Public benchmark suites, water-dimer fixtures, and reproduce.py
-├── benchmark/              # Reproducibility benchmark utilities
-├── verification/           # Header fixtures and verification helpers
-├── docs/                   # User guide, design notes, series schema, and release scope
-├── scripts/                # Helper utilities
-├── pyproject.toml          # Build metadata and console scripts (waveledger, waveledger-audit, waveledger-mcp)
-├── CITATION.cff            # Citation metadata for WaveLedger 0.4.1
-└── LICENSE                 # MIT License
+```sh
+git clone https://github.com/yyttrcchj/WaveLedger.git
+cd WaveLedger
+python3 reviewer/run.py
+python3 reviewer/trajectory.py
 ```
 
-## Installation
+The first script checks a correct assignment and a deliberate mismatch. The second compares local and multistart diagnostics on two optimization histories.
 
-```bash
+```text
+reference.json exit 0 endpoints [2, 4] ok True
+wrong-pair.json exit 1 endpoints [2, 4] ok False
+benzene frames 4 local flags 0 expanded flags 3 same selected maps
+alanine frames 14 local flags 0 expanded flags 0 same selected maps
+```
+
+The negative control should return 1 inside the test. The wrapper succeeds only if both decisions are correct. The benzene flags identify alternative fits within 0.05 Å of the selected fit. A finite set of starting orientations can miss alternatives.
+
+## Install and inspect a wavefunction
+
+From the source root on Linux or macOS:
+
+```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
+waveledger --help
+waveledger inspect validation/water/cc-pvdz-27/water.molden
+waveledger cross-verify reviewer/reference.json --require-endpoints --json
 ```
 
-Optional extras:
+Use `--require-endpoints` when missing reference pairs should fail the check. Run the examples from the repository root so that relative paths in the included manifests resolve.
 
-- `python -m pip install ".[cli]"` — adds Typer formatting (argparse works without it).
-- `python -m pip install ".[mcp]"` — enables the `waveledger-mcp` / `waveledger mcp` FastMCP server.
-- `python -m pip install ".[dev]"` — installs `pytest` for running the full test suite.
-
-## Quickstart CLI & Python API
-
-Set `MULTIWFN_BINARY` to your Linux `Multiwfn_noGUI` executable:
-
-```bash
-export MULTIWFN_BINARY=/absolute/path/to/Multiwfn_noGUI
-waveledger doctor
-```
-
-| Command | Purpose |
-|---|---|
-| `waveledger inspect FILE` | Inspect wavefunction metadata and upstream provenance without running Multiwfn |
-| `waveledger run FILE --analysis aim\|esp\|adch\|hirshfeld\|cm5` | Prompt-gated execution with cryptographic manifest persistence |
-| `waveledger alie FILE` | Average local ionization energy surface extrema |
-| `waveledger bond-metrics FILE` | Closed-shell and open-shell (alpha/beta/total/mixed) Mayer, Wiberg, and LBO bond orders |
-| `waveledger igmh FILE --fragments '[[1,2],[3,4]]'` / `waveledger iri FILE` | Finite-molecule weak-interaction cube & scatter analyses |
-| `waveledger correspond FILE_A FILE_B` | Mode A global SO(3) symmetry/chirality atom correspondence (or `--path-json` for Mode B) |
-| `waveledger topology-audit MANIFEST` | QTAIM stationarity, Poincare-Hopf completeness, NNA recognition, and Layer 3 catastrophe tracking |
-| `waveledger cross-verify MANIFEST` | Independent pure-stdlib Gaussian AO dual-engine verification of Multiwfn AIM BCPs |
-| `waveledger batch PLAN.json --workers W --threads T --resume --omp-stacksize 512M` | Two-level `(W, T)` parallel batch execution with verified content-addressed resume |
-| `waveledger series PLAN.json RECORDS.json` | Distance, angle, dihedral, or 1D scalar-coordinate series verification |
-| `waveledger verify MANIFEST` / `waveledger replay MANIFEST --output-dir DIR` | Manifest integrity verification and full task replay |
-| `waveledger cite [--analysis all\|aim\|...]` | Print mandatory Multiwfn and method-specific bibliographic citations |
-| `waveledger mcp` / `waveledger-mcp` | Launch the optional FastMCP server |
-| `waveledger-audit compare\|replay\|track\|charges\|series` | Dedicated physical-field audit CLI |
-
-### Minimal Python API Example
+### Python example
 
 ```python
-from waveledger import correspondence, density_engine, runner, topology
+from waveledger import density_engine
 
-# 1. Run prompt-gated QTAIM analysis with bond-path export
-res = runner.execute("water.molden", "aim", {"export_bpcp": True}, threads=2)
-
-# 2. Audit Layer 1 stationarity, Layer 2 Poincare-Hopf completeness & Cremer-Kraka regimes
-audit = topology.audit_topology_completeness(res["summary"])
-
-# 3. Independently evaluate rho, Hessian, and RK4 bond paths in pure Python stdlib
-wfn = density_engine.load_molden_wavefunction("water.molden")
-bcp = density_engine.find_bcp_between(wfn, 2, 4)
+wavefunction = density_engine.load_molden_wavefunction(
+    "validation/water/cc-pvdz-27/water.molden"
+)
+result = density_engine.find_bcp_between(wavefunction, 2, 4)
+print(result["ok"], result["endpoints"])  # True [2, 4]
 ```
 
-## Verification & Public Benchmark Reproduction
+Atom indices start at 1. This search starts at the midpoint and refines a local candidate. A failed search alone cannot establish that a saddle has disappeared.
 
-Run the automated test suite (no Multiwfn binary required for unit tests):
+## Run Multiwfn on Linux
 
-```bash
-python -m pytest -q
-```
+Install [Multiwfn](http://sobereva.com/multiwfn/) separately. Set the executable path and use a fresh output directory. The seven native validation suites require a supported Linux x86-64 noGUI build.
 
-Reproduce the seven public validation suites on Linux with a pinned Multiwfn executable:
-
-```bash
+```sh
 export MULTIWFN_BINARY=/absolute/path/to/Multiwfn_noGUI
+waveledger doctor
+waveledger run validation/model16.molden --analysis aim --threads 1 --output-dir trial --json > aim.json
 python validation/reproduce.py "$PWD/results"
 ```
 
-See [docs/verification.md](docs/verification.md), [docs/series.md](docs/series.md), [docs/design.md](docs/design.md), and [validation/README.md](validation/README.md) for detailed schemas and protocols.
+| Tested release | SHA-256 of the Linux noGUI executable |
+| --- | --- |
+| 2026.12.11 | `d2647db4cc1339f622dde11e2c72428f81a1a41101eb48b794cf15777db9ea28` |
+| 2026.12.3 | `8f12724dc702fa3fcd33f30514614dfef7933899303656af5ade3dab953eb628` |
 
-## Citation and License
+## Choose a workflow
 
-WaveLedger 0.4.1 is distributed under the [MIT License](LICENSE). Multiwfn and external quantum-chemistry engines (ORCA, Gaussian, xTB, PySCF) are obtained separately.
+| Question | Entry points | Evidence |
+| --- | --- | --- |
+| Which atoms correspond after reordering? | `correspond`, `series` | [Series plans](docs/series.md) and [trajectory examples](reviewer/trajectory.py) |
+| Is a saddle present in the supplied density? | `topology-audit`, `cross-verify` | [Water-dimer reference](validation/water/reference.json) |
+| Which descriptors can I calculate? | `run`, `alie`, `bond-metrics`, `igmh`, `iri`, `bdd` | [Workflow guide](docs/verification.md). Some workflows require additional engines. |
+| Can I reuse a result? | `batch`, `verify`, `replay`, `waveledger-audit` | [Artifact and replay checks](docs/design.md) |
 
-If you use WaveLedger in published research, cite WaveLedger (see [CITATION.cff](CITATION.cff)) together with the primary Multiwfn papers ([Lu & Chen, 2012](https://doi.org/10.1002/jcc.22885); [Lu, 2024](https://doi.org/10.1063/5.0216272)) and the method-specific references reported by `waveledger cite`.
+Use `waveledger COMMAND --help` for arguments. Only replay manifests from trusted sources. For method citations run `waveledger cite`. Optional extras are `python -m pip install ".[cli]"` for Typer and `python -m pip install ".[mcp]"` for FastMCP.
 
-## Reproduce the v0.4.1 checks
+## Versions and reproducibility
 
-Run from the extracted source root with Python 3.10 or later. No external executable is needed for these two examples.
+- **v0.4.1** corrects radial normalization of ORCA spherical g functions. Recompute affected fields, including carbon def2-QZVP results. See [numerical changes](CHANGELOG.md).
+- **Archived source**. The named [release attachment](https://github.com/yyttrcchj/WaveLedger/releases/download/v0.4.1/WaveLedger-0.4.1-source.zip) and [Zenodo archive](https://doi.org/10.5281/zenodo.25585053) are identical. Their ZIP SHA-256 is `1eaa4143abf5880d487c9c57b6da87f2056000d4f547fe68c397446cebfacd20`. GitHub's automatic source downloads may use other ZIP metadata.
+- **Integrity**. Run `sha256sum -c SHA256SUMS` at the extracted root, or `shasum -a 256 -c SHA256SUMS` on macOS. The archived supplementary JSON inventory retained eight outdated records. The top-level checksums cover all 163 listed files. The [corrected module inventory](docs/validation-core.json) and `python scripts/core_manifest.py` are available on main.
+- **Historical measurements**. The [53-task decision record](validation/decisions-11.json) identifies its own software version. See [benchmark scope](benchmark/README.md) before comparing results.
 
-```sh
-python reviewer/run.py
-python reviewer/trajectory.py
-```
+For development, install `python -m pip install ".[dev]"` and run `python -m pytest -q`. Some integration tests require external inputs. See the [fixture guide](verification/README.md).
 
-Compare stdout with reviewer/expected.txt and reviewer/trajectory-expected.txt. The first example reads the included water-dimer Molden file. It recovers endpoints 2 and 4 and checks exit codes 0 for the reference and 1 for a deliberately incorrect assignment. Use `cross-verify --require-endpoints` to require a reference pair. The second reads benzene and alanine XYZ histories. With `track_path_correspondence(..., tau_margin=0.05, audit_multistart=True)`, three benzene steps and no alanine steps are flagged. The chosen maps are unchanged. A finite set of initial orientations can miss alternative fits.
+## Cite WaveLedger
 
-**Numerical change.** Re-evaluate fields obtained from ORCA orca_2mkl exports with spherical g functions. Version 0.4.1 normalizes each radial contraction by its analytic self-overlap. The earlier fixed angular scaling underestimated carbon def2-QZVP g amplitudes by a factor of approximately √3. The regression in tests/test_density_engine.py checks radial normalization at two export scales. Historical benchmark records retain their original software versions.
-
-## Checking source integrity
-
-For the original v0.4.1 archive use the top-level `SHA256SUMS` from its extracted root. The supplementary 21-module JSON inventory shipped in that archive retained eight stale entries from v0.4.0. Its aggregate digest does not identify v0.4.1. The repository now provides a corrected [source inventory](docs/validation-core.json).
-
-Run `python scripts/core_manifest.py` to check this checkout. After reviewing intentional changes, run `python scripts/core_manifest.py --write` and update the distribution checksums. The inventory covers direct `waveledger/*.py` files, excluding AppleDouble metadata and bytecode. The aggregate is SHA-256 of sorted UTF-8 lines, each containing the repository-relative POSIX path, one space, the lowercase SHA-256 of the file bytes and LF. This definition applies to the regenerated inventory. Historical benchmark snapshots may have a different scope.
+Cite [WaveLedger v0.4.1](https://doi.org/10.5281/zenodo.25585053) and the software and methods used in your calculation. [CITATION.cff](CITATION.cff) lists the authors. WaveLedger is distributed under the [MIT License](LICENSE). Multiwfn and other external programs retain their own licences.

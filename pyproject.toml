@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "waveledger"
 version = "0.4.1"
-description = "Guardrailed and reproducible execution and verification framework for Multiwfn wavefunction analysis"
+description = "Track bond critical points across molecular geometries, verify electron densities and automate Multiwfn analyses"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -26,6 +26,9 @@ dev = ["pytest>=8", "typer>=0.12", "fastmcp>=2.0"]
 
 [project.urls]
 Repository = "https://github.com/yyttrcchj/WaveLedger"
+Documentation = "https://github.com/yyttrcchj/WaveLedger/blob/main/docs/verification.md"
+Changelog = "https://github.com/yyttrcchj/WaveLedger/blob/main/CHANGELOG.md"
+Archive = "https://doi.org/10.5281/zenodo.25585053"
 
 [project.scripts]
 waveledger = "waveledger.cli:app_main"
