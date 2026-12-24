@@ -6,6 +6,7 @@ IGMH/IRI, and reactivity (BDD) modules. Pure Python standard library only.
 from __future__ import annotations
 
 import errno
+import mmap
 import os
 import re
 import select
@@ -277,7 +278,7 @@ def plan_rlimit_stack(
 
 def make_rlimit_stack_preexec(
     requested_bytes: int | None = None,
-) -> Callable[[], None] | None:
+) -> Callable[[], bool] | None:
     """Return a POSIX ``preexec_fn`` that raises child ``RLIMIT_STACK`` safely.
 
     Multiwfn allocates large Fortran arrays on the main-thread stack for large
@@ -293,14 +294,16 @@ def make_rlimit_stack_preexec(
     if resource is None or not hasattr(resource, "RLIMIT_STACK"):
         return None
 
-    def _elevate_rlimit_stack() -> None:
+    def _elevate_rlimit_stack() -> bool:
         try:
             cur_soft, cur_hard = resource.getrlimit(resource.RLIMIT_STACK)
             target = _compute_target_stack_limit(cur_soft, cur_hard, requested_bytes)
             if target != cur_soft:
                 resource.setrlimit(resource.RLIMIT_STACK, (target, cur_hard))
+                return resource.getrlimit(resource.RLIMIT_STACK)[0] == target
         except (OSError, ValueError):
-            pass
+            return False
+        return False
 
     return _elevate_rlimit_stack
 
@@ -504,7 +507,16 @@ def run_pty_session(
         master, slave = pty.openpty()
         if disable_echo:
             _disable_pty_echo(slave)
+        # Popen waits for exec. Record the result of the child's setrlimit
+        # before exec, separately from the requested target in the plan.
+        outcome = None
+        hook = rlimit_preexec
         try:
+            if rlimit_preexec is not None and rlimit_stack_info["elevated"]:
+                outcome = mmap.mmap(-1, 1)
+                def report_stack_change():
+                    outcome[0] = int(bool(rlimit_preexec()))
+                hook = report_stack_change
             proc = subprocess.Popen(
                 list(command),
                 cwd=workdir,
@@ -513,10 +525,14 @@ def run_pty_session(
                 stdout=slave,
                 stderr=subprocess.STDOUT if merge_stderr else subprocess.PIPE,
                 start_new_session=True,
-                preexec_fn=rlimit_preexec,
+                preexec_fn=hook,
                 close_fds=True,
             )
+            if outcome is not None:
+                rlimit_stack_info["elevated"] = bool(outcome[0])
         finally:
+            if outcome is not None:
+                outcome.close()
             os.close(slave)
         os.set_blocking(master, False)
         stderr_fd: int | None = None

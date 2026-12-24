@@ -3,7 +3,7 @@
 No Multiwfn process starts at import time.  Tool results contain compact
 summaries and artifact handles only, never cube grids or raw text.
 """
-from __future__ import annotations
+# Resolve annotations here so older FastMCP versions can inspect Any.
 
 import json
 from pathlib import Path

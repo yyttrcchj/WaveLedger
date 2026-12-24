@@ -364,7 +364,10 @@ def _int_param(params: dict[str, Any], key: str, default: int, minimum: int, max
 
 def _prospective_gaussian_inputs(work_path: Path, input_path: Path) -> list[str]:
     """Names the Gaussian script would discover after staging this input."""
-    return sorted({path.name for pattern in ("*.gjf", "*.com") for path in work_path.glob(pattern)} | {input_path.name})
+    # Match shell glob semantics. Dotfiles include macOS AppleDouble sidecars.
+    return sorted({path.name for pattern in ("*.gjf", "*.com")
+                   for path in work_path.glob(pattern) if not path.name.startswith(".")}
+                  | {input_path.name})
 
 
 def workdir_lock_path(workdir: str | Path) -> Path:
@@ -606,8 +609,7 @@ def plan_backend_job(backend: str, input_file: str, workdir: str, params: dict[s
     if errors:
         preparation.append("Do not submit until validation_errors are resolved.")
     if key == "gaussian" and work_path.is_dir():
-        actual_inputs = {path.name for pattern in ("*.gjf", "*.com") for path in work_path.glob(pattern)}
-        staged_inputs = actual_inputs | {input_path.name}
+        staged_inputs = _prospective_gaussian_inputs(work_path, input_path)
         if len(staged_inputs) > 1:
             errors.append("Gaussian workdir would contain multiple .gjf/.com inputs after staging; use a fresh isolated workdir")
     if key == "gaussian" and info:

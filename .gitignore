@@ -31,3 +31,6 @@ Multiwfn_*.zip
 calculations/aspirin/conformers/
 waveledger/conformer.py
 tests/test_conformer.py
+
+._*
+.DS_Store

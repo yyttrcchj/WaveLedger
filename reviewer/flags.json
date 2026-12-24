@@ -1,0 +1,22 @@
+{
+  "benzene": [
+    true,
+    true,
+    true
+  ],
+  "alanine": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ]
+}

@@ -378,11 +378,17 @@ def load_molden_wavefunction(path: str | Path) -> WavefunctionData:
             raise ValueError(f"unsupported angular momentum l={l} spherical={sph}")
         n_ao_shell = len(_ANGULAR_BASIS[(l, sph)])
         if is_orca_2mkl:
-            # ORCA orca_2mkl pre-multiplies contraction coefficients by
-            # contracted shell norm and (2*alpha/pi)^(3/4)*(4*alpha)^(l/2),
-            # omitting only the 1/sqrt((2l-1)!!) axial factor.
-            df_scale = 1.0 / math.sqrt(_double_factorial(2 * l - 1))
-            eff_c = tuple(c * df_scale for c in cs)
+            # ORCA writes primitive-normalized radial coefficients. The
+            # overall scale can vary between shells. Recover coefficients
+            # of normalized primitives, then impose unit self-overlap on
+            # the contraction. This preserves the ORCA harmonic phases.
+            if any(not math.isfinite(a) or a <= 0 for a in exps):
+                raise ValueError("invalid ORCA Gaussian exponent")
+            raw = [c / _prim_norm_radial(a, l) for a, c in zip(exps, cs)]
+            if not any(raw) or not all(math.isfinite(c) for c in raw):
+                raise ValueError("invalid ORCA Gaussian contraction")
+            scale = _contracted_radial_norm(exps, raw, l)
+            eff_c = tuple(c * scale for c in cs)
             ang_signs = _ORCA_SPHERICAL_SIGNS.get(l) if sph else None
         else:
             # PySCF / standard Molden stores unnormalized primitive contraction coefficients c_k;
@@ -889,6 +895,7 @@ def cross_verify_aim_manifest(
     lap_tol: float = 1e-5,
     eig_tol: float = 1e-5,
     g_tol: float = 1e-6,
+    require_endpoints: bool = False,
 ) -> dict[str, Any]:
     """Independently cross-verify every ``(3,-1)`` BCP in a Multiwfn AIM manifest.
 
@@ -930,7 +937,17 @@ def cross_verify_aim_manifest(
             eig_delta = max(abs(a - b) for a, b in zip(mw_eigs, ref["eigenvalues"]))
 
         mw_pair = sorted(cp["atom_pair"]) if cp.get("atom_pair") else None
-        endpoints_ok = (mw_pair is None) or (path["endpoints"] == mw_pair)
+        if mw_pair is None:
+            endpoint_status = "missing_reference"
+        elif path["endpoints"] is None:
+            endpoint_status = "unresolved_trace"
+        elif path["endpoints"] == mw_pair:
+            endpoint_status = "matched"
+        else:
+            endpoint_status = "mismatch"
+        endpoints_ok = endpoint_status == "matched" or (
+            endpoint_status == "missing_reference" and not require_endpoints
+        )
 
         checks = {
             "converged_bcp": ref["is_bcp"],
@@ -945,6 +962,7 @@ def cross_verify_aim_manifest(
             "cp_index": cp.get("index"),
             "ok": all(checks.values()),
             "checks": checks,
+            "endpoint_status": endpoint_status,
             "multiwfn_atom_pair": mw_pair,
             "independent_endpoints": path["endpoints"],
             "deltas": {

@@ -137,6 +137,18 @@ def test_cross_verify_aim_manifest_and_cli(capsys, tmp_path):
     payload_bad = json.loads(capsys.readouterr().out)
     assert code_bad == 1 and payload_bad["ok"] is False
     assert payload_bad["bcps"][0]["checks"]["endpoints_ok"] is False
+    assert payload_bad["bcps"][0]["endpoint_status"] == "mismatch"
+    assert payload["bcps"][0]["endpoint_status"] == "matched"
+    manifest["result"]["summary"]["critical_points"][0].pop("atom_pair")
+    mpath.write_text(json.dumps(manifest), encoding="utf-8")
+    for strict in (False, True):
+        args = ["cross-verify", str(mpath)] + (["--require-endpoints"] if strict else [])
+        assert cli.main(args) == int(strict)
+        row = json.loads(capsys.readouterr().out)["bcps"][0]
+        assert row["endpoint_status"] == "missing_reference"
+        assert row["independent_endpoints"] == [2, 4]
+        assert row["checks"]["endpoints_ok"] == (not strict)
+
 
 
 def test_pyproject_and_cli_expose_mcp_entrypoint():
@@ -352,3 +364,31 @@ def test_cross_verify_aim_manifest_verifies_nna_attractors(tmp_path):
     rep_bad = de.cross_verify_aim_manifest(mpath)
     assert rep_bad["ok"] is False
     assert rep_bad["nna_passed_count"] == 0
+
+
+@pytest.mark.parametrize("scale", [1., 2.])
+def test_orca_carbon_9g_radial_normalization(tmp_path, scale):
+    """Spherical g contraction from ORCA def2-QZVP, independent of export scale."""
+    path = tmp_path / "g.molden"
+    path.write_text(f"""[Molden Format]
+[Title]
+ Molden file created by orca_2mkl for BaseName=test
+[Atoms] AU
+C 1 6 0.0 0.0 0.0
+[GTO]
+ 1 0
+ g 1 1.0
+  1.0110000000 {6.7847699297 * scale}
+
+[5D]
+[7F]
+[9G]
+[MO]
+ Sym= A
+ Ene= -0.5
+ Spin= Alpha
+ Occup= 2.0
+""" + "".join(f"{i} {float(i == 1)}\n" for i in range(1, 10)))
+    wf = de.load_molden_wavefunction(path)
+    assert wf.molden_flavor == "orca_2mkl"
+    assert wf.shells[0].eff_coeffs[0] == pytest.approx(de._prim_norm_radial(1.011, 4))

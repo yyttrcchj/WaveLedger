@@ -149,8 +149,19 @@ def test_run_pty_session_elevates_child_rlimit_stack(tmp_path):
     line = [l for l in res["stdout_text"].splitlines() if "CHILD_RLIMIT" in l][-1]
     child_soft, child_hard = map(int, line.split()[-2:])
     if can_lower:
-        assert child_soft == child_hard
-        assert res["rlimit_stack"]["elevated"] is True
+        # Probe independently in a disposable process. Some macOS runtimes
+        # reject the advertised hard limit even in a freshly spawned child.
+        import subprocess
+        probe = subprocess.run([sys.executable, "-c",
+            "import resource as r; s,h=r.getrlimit(r.RLIMIT_STACK); "
+            "r.setrlimit(r.RLIMIT_STACK,(h,h))"], capture_output=True)
+        if probe.returncode:
+            assert b"ValueError" in probe.stderr or b"Error:" in probe.stderr
+            assert child_soft == min(orig_soft, lowered)
+            assert res["rlimit_stack"]["elevated"] is False
+        else:
+            assert child_soft == child_hard
+            assert res["rlimit_stack"]["elevated"] is True
 
 
 # --------------------------------------------------------------------------- #

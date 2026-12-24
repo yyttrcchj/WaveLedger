@@ -45,7 +45,7 @@ WaveLedger/
 ├── docs/                   # User guide, design notes, series schema, and release scope
 ├── scripts/                # Helper utilities
 ├── pyproject.toml          # Build metadata and console scripts (waveledger, waveledger-audit, waveledger-mcp)
-├── CITATION.cff            # Citation metadata for WaveLedger 0.4.0
+├── CITATION.cff            # Citation metadata for WaveLedger 0.4.1
 └── LICENSE                 # MIT License
 ```
 
@@ -124,6 +124,19 @@ See [docs/cpc.md](docs/cpc.md), [docs/series.md](docs/series.md), [docs/design.m
 
 ## Citation and License
 
-WaveLedger 0.4.0 is distributed under the [MIT License](LICENSE). Multiwfn and external quantum-chemistry engines (ORCA, Gaussian, xTB, PySCF) are obtained separately.
+WaveLedger 0.4.1 is distributed under the [MIT License](LICENSE). Multiwfn and external quantum-chemistry engines (ORCA, Gaussian, xTB, PySCF) are obtained separately.
 
 If you use WaveLedger in published research, cite WaveLedger (see [CITATION.cff](CITATION.cff)) together with the primary Multiwfn papers ([Lu & Chen, 2012](https://doi.org/10.1002/jcc.22885); [Lu, 2024](https://doi.org/10.1063/5.0216272)) and the method-specific references reported by `waveledger cite`.
+
+## Reproduce the v0.4.1 checks
+
+Run from the extracted source root with Python 3.10 or later. No external executable is needed for these two examples.
+
+```sh
+python reviewer/run.py
+python reviewer/trajectory.py
+```
+
+Compare stdout with reviewer/expected.txt and reviewer/trajectory-expected.txt. The first example reads the included water-dimer Molden file. It recovers endpoints 2 and 4 and checks exit codes 0 for the reference and 1 for a deliberately incorrect assignment. Use `cross-verify --require-endpoints` to require a reference pair. The second reads benzene and alanine XYZ histories. With `track_path_correspondence(..., tau_margin=0.05, audit_multistart=True)`, three benzene steps and no alanine steps are flagged. The chosen maps are unchanged. A finite set of initial orientations can miss alternative fits.
+
+**Numerical change.** Re-evaluate fields obtained from ORCA orca_2mkl exports with spherical g functions. Version 0.4.1 normalizes each radial contraction by its analytic self-overlap. The earlier fixed angular scaling underestimated carbon def2-QZVP g amplitudes by a factor of approximately √3. The regression in tests/test_density_engine.py checks radial normalization at two export scales. Historical benchmark records retain their original software versions.

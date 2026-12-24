@@ -1,0 +1,2 @@
+reference.json exit 0 endpoints [2, 4] ok True
+wrong-pair.json exit 1 endpoints [2, 4] ok False

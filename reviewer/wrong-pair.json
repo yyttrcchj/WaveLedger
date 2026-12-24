@@ -1,0 +1,34 @@
+{
+  "task": {
+    "analysis": "aim"
+  },
+  "input": {
+    "path": "validation/water/cc-pvdz-27/water.molden"
+  },
+  "result": {
+    "summary": {
+      "critical_points": [
+        {
+          "index": 2,
+          "type": "(3,-1)",
+          "coordinates_bohr": [
+            2.910477818403815,
+            0.02231520517630357,
+            -6.534404259225589e-16
+          ],
+          "rho": 0.03444086238422038,
+          "laplacian": 0.1679603915492176,
+          "hessian_eigenvalues_au": [
+            -0.05318255860968698,
+            -0.0488820122668672,
+            0.2700249624257718
+          ],
+          "atom_pair": [
+            1,
+            4
+          ]
+        }
+      ]
+    }
+  }
+}

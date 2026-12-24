@@ -445,8 +445,9 @@ def _canonical_edge(
         return (min(i, j), max(i, j))
     # indices_1based[canonical_0based] = frame_local_1based -> invert it
     inv = {local_idx: canon_idx for canon_idx, local_idx in enumerate(indices_1based, 1)}
-    ci = inv.get(i, i)
-    cj = inv.get(j, j)
+    if i not in inv or j not in inv:
+        raise ValueError(f"unmapped local endpoint in pair {(i, j)}")
+    ci, cj = inv[i], inv[j]
     return (min(ci, cj), max(ci, cj))
 
 
@@ -484,6 +485,13 @@ def track_topology_series(
         if not isinstance(aim_summary, Mapping):
             raise ValueError(f"frame {fid!r} missing aim_summary")
         mapping = frame.get("indices_1based")
+        if mapping is not None and (
+            not isinstance(mapping, (list, tuple)) or not mapping
+            or any(type(x) is not int for x in mapping)
+            or set(mapping) != set(range(1, len(mapping) + 1))
+            or (frame.get("atoms") is not None and len(mapping) != len(frame["atoms"]))
+        ):
+            raise ValueError(f"frame {fid!r}: indices_1based must be a complete 1-based permutation")
         audit = audit_topology_completeness(
             aim_summary,
             atoms=frame.get("atoms"),
@@ -504,6 +512,11 @@ def track_topology_series(
                 })
                 continue
             edge = _canonical_edge(pair, mapping)
+            if edge in edges:
+                raise ValueError(
+                    f"frame {fid!r}: multiple BCPs for canonical pair {edge}; "
+                    "endpoint-only tracking cannot distinguish these paths"
+                )
             edges[edge] = dict(bcp, canonical_pair=list(edge))
             edge_trajectories.setdefault(edge, []).append({
                 "frame_index": idx,

@@ -1,0 +1,2 @@
+benzene frames 4 local flags 0 expanded flags 3 same selected maps
+alanine frames 14 local flags 0 expanded flags 0 same selected maps

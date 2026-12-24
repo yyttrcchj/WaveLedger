@@ -1040,12 +1040,16 @@ def track_path_correspondence(
     tau_margin: float = 0.05,
     max_iter: int = 30,
     fail_closed: bool = False,
+    audit_multistart: bool = False,
 ) -> dict[str, Any]:
     """Incremental frame-to-frame SO(3)-Hungarian tracking along an ordered path.
 
     Each frame is a mapping with ``elements`` and ``coordinates_angstrom`` (or
     ``coordinates``) and optional ``id`` / ``coordinate``. Does not depend on
     bond-graph invariance, so it tracks smoothly across bond breaking/formation.
+    With audit_multistart, include distinct fits found at other orientations
+    in the margin. This can detect collective permutations missed by a local
+    swap test. The margin is conditional on the tested permutations.
     Computes the runner-up uniqueness margin
     ``delta_margin = RMSD(pi^(2)) - RMSD(pi*)`` at every step.
     """
@@ -1108,10 +1112,14 @@ def track_path_correspondence(
 
         best_perm: list[int] | None = None
         best_fit: dict[str, Any] | None = None
+        start_fits: dict[tuple[int, ...], float] = {}
         for rot_init in candidates:
             perm, fit = _icp_so3_hungarian(
                 prev_canon_elems, prev_canon_pts, cur_elems, cur_pts, rot_init, max_iter=max_iter
             )
+            if audit_multistart:
+                key = tuple(perm)
+                start_fits[key] = min(start_fits.get(key, math.inf), fit["rmsd"])
             if best_fit is None or fit["rmsd"] < best_fit["rmsd"] - 1e-12:
                 best_fit = fit
                 best_perm = perm
@@ -1120,6 +1128,10 @@ def track_path_correspondence(
         runner_rmsd, runner_perm = _runner_up_margin(
             prev_canon_elems, prev_canon_pts, cur_elems, cur_pts, best_perm, best_fit
         )
+        local_runner = runner_rmsd
+        for candidate, rmsd in start_fits.items():
+            if candidate != tuple(best_perm) and (runner_rmsd is None or rmsd < runner_rmsd):
+                runner_rmsd, runner_perm = rmsd, list(candidate)
         margin = (runner_rmsd - best_fit["rmsd"]) if runner_rmsd is not None else float("inf")
         is_ambiguous = runner_rmsd is not None and margin < tau_margin
         if is_ambiguous:
@@ -1141,6 +1153,12 @@ def track_path_correspondence(
             "margin_angstrom": margin if math.isfinite(margin) else None,
             "det_rotation": best_fit["det_rotation"],
         }
+        if audit_multistart:
+            step_record.update(
+                start_permutations=len(start_fits),
+                local_runner_rmsd_angstrom=local_runner,
+                runner_indices_1based=None if runner_perm is None else [j + 1 for j in runner_perm],
+            )
         results.append(step_record)
         if fail_closed and is_ambiguous:
             return {

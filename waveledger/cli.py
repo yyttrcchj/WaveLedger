@@ -736,6 +736,7 @@ def _cross_verify(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             args.manifest,
             wavefunction_path=getattr(args, "wavefunction", None),
             pos_tol_bohr=float(getattr(args, "pos_tol_bohr", 1e-4)),
+            require_endpoints=getattr(args, "require_endpoints", False),
             rho_tol=float(getattr(args, "rho_tol", 1e-6)),
             lap_tol=float(getattr(args, "lap_tol", 1e-5)),
         )
@@ -895,6 +896,7 @@ def _parser() -> argparse.ArgumentParser:
     cv_parser.add_argument("--rho-tol", type=float, default=1e-6)
     cv_parser.add_argument("--lap-tol", type=float, default=1e-5)
     cv_parser.add_argument("--json", action="store_true")
+    cv_parser.add_argument("--require-endpoints", action="store_true", help="fail if a reference BCP lacks assigned endpoints")
     cv_parser.set_defaults(handler=_cross_verify)
 
     mcp_parser = sub.add_parser("mcp", help="start the optional FastMCP server (requires waveledger[mcp])")
@@ -1136,6 +1138,7 @@ if typer is not None:
         manifest: str,
         wavefunction: str | None = typer.Option(None, "--wavefunction"),
         pos_tol_bohr: float = typer.Option(1e-4, "--pos-tol-bohr"),
+        require_endpoints: bool = typer.Option(False, "--require-endpoints"),
         rho_tol: float = typer.Option(1e-6, "--rho-tol"),
         lap_tol: float = typer.Option(1e-5, "--lap-tol"),
         json_output: bool = typer.Option(False, "--json"),
@@ -1143,7 +1146,7 @@ if typer is not None:
         """Independently cross-verify Multiwfn AIM BCPs with the pure-stdlib AO density engine."""
         raise typer.Exit(_emit(_cross_verify(argparse.Namespace(
             manifest=manifest, wavefunction=wavefunction, pos_tol_bohr=pos_tol_bohr,
-            rho_tol=rho_tol, lap_tol=lap_tol, json=json_output))))
+            require_endpoints=require_endpoints, rho_tol=rho_tol, lap_tol=lap_tol, json=json_output))))
 
     @_app.command("mcp")
     def mcp_command() -> None:

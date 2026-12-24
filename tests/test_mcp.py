@@ -17,7 +17,10 @@ from waveledger import mcp_server
 def test_exact_tool_names():
     assert mcp_server.mcp.name == "waveledger"
     # Use the public async registry API, not version-specific internals.
-    tools = asyncio.run(mcp_server.mcp.list_tools())
+    if hasattr(mcp_server.mcp, "list_tools"):
+        tools = asyncio.run(mcp_server.mcp.list_tools())
+    else:
+        tools = asyncio.run(mcp_server.mcp.get_tools()).values()
     assert {tool.name for tool in tools} == {
         "inspect_wavefunction", "analyze_wavefunction", "replay_analysis",
         "verify_manifest", "citations",
