@@ -39,7 +39,7 @@ WaveLedger/
 │   ├── cli.py              # CLI entrypoint (argparse fallback + optional Typer)
 │   └── mcp_server.py       # Optional FastMCP adapter (waveledger-mcp / waveledger mcp)
 ├── tests/                  # Automated unit and integration test suite (pytest)
-├── validation/             # Public CPiP benchmark suites, water-dimer fixtures, and reproduce.py
+├── validation/             # Public benchmark suites, water-dimer fixtures, and reproduce.py
 ├── benchmark/              # Reproducibility benchmark utilities
 ├── verification/           # Header fixtures and verification helpers
 ├── docs/                   # User guide, design notes, series schema, and release scope
@@ -120,7 +120,7 @@ export MULTIWFN_BINARY=/absolute/path/to/Multiwfn_noGUI
 python validation/reproduce.py "$PWD/results"
 ```
 
-See [docs/cpc.md](docs/cpc.md), [docs/series.md](docs/series.md), [docs/design.md](docs/design.md), and [validation/README.md](validation/README.md) for detailed schemas and protocols.
+See [docs/verification.md](docs/verification.md), [docs/series.md](docs/series.md), [docs/design.md](docs/design.md), and [validation/README.md](validation/README.md) for detailed schemas and protocols.
 
 ## Citation and License
 

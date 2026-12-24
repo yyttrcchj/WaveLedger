@@ -1,4 +1,4 @@
-"""Compare two completed cpc_study directories on their original host."""
+"""Compare two completed validation_study directories on their original host."""
 import json
 from pathlib import Path
 import sys

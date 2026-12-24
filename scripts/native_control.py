@@ -1,4 +1,4 @@
-"""Independent stdin control for the three 12-atom systems in cpc_study.py."""
+"""Independent stdin control for the three 12-atom systems in validation_study.py."""
 import hashlib
 import json
 import os

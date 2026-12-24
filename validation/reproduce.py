@@ -1,4 +1,4 @@
-"""Run the public CPiP examples from an installed Linux WaveLedger package."""
+"""Run the public validation examples from an installed Linux WaveLedger package."""
 import argparse
 import hashlib
 import json
